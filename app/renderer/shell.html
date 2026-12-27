@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大狗叫浏览器</title>
+<link rel="icon" href="dog.png">
+<style>
+
+:root{
+  --bg:#eef1f6;--surface:#ffffff;--surface2:#f3f4f8;--surface3:#e9ebf1;
+  --text:#171a21;--text2:#5b6472;--text3:#8a93a5;
+  --border:#e3e6ec;--accent:#2563eb;--accent2:#1d4ed8;--accent-soft:rgba(37,99,235,.10);
+  --danger:#dc2626;--ok:#16a34a;--shadow:0 10px 34px rgba(15,23,42,.10),0 2px 8px rgba(15,23,42,.06);
+  --shadow-sm:0 2px 8px rgba(15,23,42,.07);--ui-font:14px;
+  --radius:12px;--ease:cubic-bezier(.22,.8,.32,1);
+}
+[data-theme=dark]{
+  --bg:#141518;--surface:#1d1f24;--surface2:#262932;--surface3:#2e313b;
+  --text:#e8eaf0;--text2:#9aa3b4;--text3:#6b7484;
+  --border:#2e323c;--accent:#3b82f6;--accent2:#2563eb;--accent-soft:rgba(59,130,246,.16);
+  --shadow:0 10px 34px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.3);
+  --shadow-sm:0 2px 8px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--text);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:var(--ui-font);
+ -webkit-font-smoothing:antialiased}
+button{font-family:inherit;font-size:var(--ui-font);cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit;font-size:var(--ui-font);color:var(--text)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:10px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--text3);background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+#chrome{background:var(--surface);z-index:500;user-select:none;flex:none;box-shadow:0 1px 0 var(--border)}
+#tab-strip{display:flex;align-items:flex-end;height:38px;padding:0 10px;gap:2px;overflow-x:auto;scrollbar-width:none;background:var(--surface2)}
+#tab-strip::-webkit-scrollbar{display:none}
+.brand-chip{flex:none;width:40px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:8px;margin-right:4px;transition:background .18s var(--ease)}
+.brand-chip:hover{background:var(--surface2)}
+.brand-chip span{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--accent),#7c3aed);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;letter-spacing:-.5px;box-shadow:0 2px 6px var(--accent-soft)}
+.tab{flex:0 1 190px;min-width:52px;max-width:225px;height:30px;display:flex;align-items:center;gap:7px;padding:0 6px 0 10px;border-radius:9px 9px 0 0;background:transparent;cursor:pointer;position:relative;transition:background .18s var(--ease)}
+.tab:hover{background:var(--surface2)}
+.tab.active{background:var(--surface);box-shadow:0 -1px 0 0 var(--border),0 -5px 14px rgba(15,23,42,.05)}
+.tab.active::after{content:'';position:absolute;left:12px;right:12px;bottom:0;height:2.5px;border-radius:2px;background:var(--accent);animation:tabline .22s var(--ease)}
+@keyframes tabline{from{transform:scaleX(.4);opacity:.4}to{transform:scaleX(1);opacity:1}}
+.tab.incognito{background:#2b2f39}
+.tab.incognito:hover{background:#333844}
+.tab.incognito.active{background:#1b1e26}
+.tab.incognito.active::after{background:#8b5cf6}
+.tab-fav{flex:none;width:17px;height:17px;border-radius:5px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
+.tab-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--text);opacity:.85}
+.tab-close{flex:none;width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text2);line-height:1;opacity:0;transition:opacity .15s,background .15s}
+.tab:hover .tab-close{opacity:1}
+.tab-close:hover{background:var(--surface3);color:var(--text)}
+#tab-add{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:18px;margin-left:4px;transition:background .18s var(--ease),color .18s}
+#tab-add:hover{background:var(--surface2);color:var(--text)}
+#toolbar{display:flex;align-items:center;gap:4px;padding:6px 10px;height:52px}
+.tb-btn{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:background .18s var(--ease),color .18s,transform .12s var(--ease)}
+.tb-btn:hover{background:var(--surface2);color:var(--text)}
+.tb-btn:active{transform:scale(.92)}
+.tb-btn:disabled{opacity:.32;cursor:default}
+.tb-btn:disabled:hover{background:none;transform:none}
+.tb-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb-btn.loading svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#address-box{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:8px;background:var(--surface2);border:1.5px solid transparent;border-radius:22px;padding:0 8px 0 14px;height:36px;transition:border-color .2s var(--ease),background .2s var(--ease),box-shadow .2s var(--ease)}
+#address-box:hover{border-color:var(--border)}
+#address-box:focus-within{background:var(--surface);border-color:var(--accent);box-shadow:0 0 0 3.5px var(--accent-soft)}
+#site-icon{flex:none;width:15px;height:15px;color:var(--text3)}
+#site-icon.ok{color:var(--ok)}
+#site-icon.warn{color:#d97706}
+#site-icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#address-input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:14px;padding:0;color:var(--text)}
+#address-input::placeholder{color:var(--text3)}
+#inc-pill{flex:none;font-size:10.5px;color:#c4b5fd;background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.35);border-radius:20px;padding:2px 9px;letter-spacing:.5px}
+#suggest-box{position:absolute;top:calc(100% + 8px);left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;display:none;z-index:120}
+#suggest-box.open{display:block;animation:popIn .16s var(--ease)}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+.sug{display:flex;align-items:center;gap:11px;padding:10px 14px;cursor:pointer;transition:background .14s}
+.sug:hover,.sug.cur{background:var(--surface2)}
+.sug-fav{flex:none;width:21px;height:21px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.favwrap{position:relative;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font-weight:700}
+.favimg{width:74%;height:74%;object-fit:contain;border-radius:4px}
+.favwrap.img-on{background:transparent !important}
+.sug-t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.sug-u{flex:none;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--text2)}
+#btn-star{color:var(--text2)}
+#btn-star:hover{color:var(--text)}
+#btn-star.active{color:#f59e0b}
+#btn-star.active svg{fill:#f59e0b;stroke:#f59e0b}
+#view-holder{position:relative;flex:1;overflow:hidden}
+.page{position:fixed;top:90px;left:0;right:0;bottom:0;z-index:200;background:var(--bg);display:none;flex-direction:column}
+.page.open{display:flex;animation:pageIn .24s var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex:none}
+.page-head h1{font-size:16px;margin:0;font-weight:700}
+.icon-btn{width:32px;height:32px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:background .16s,color .16s}
+.icon-btn:hover{background:var(--surface2);color:var(--text)}
+.icon-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.search-in{flex:none;width:210px;margin-left:auto;border:1px solid var(--border);background:var(--surface2);border-radius:10px;padding:8px 13px;outline:none;transition:border-color .2s,background .2s,box-shadow .2s;font-size:13.5px}
+.search-in:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+.page-body{flex:1;overflow:auto;padding:22px 20px;width:100%;max-width:860px;margin:0 auto}
+.toolrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;color:var(--text2);font-size:13px}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px 20px;margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.sec h2{font-size:12px;font-weight:700;color:var(--text3);letter-spacing:1px;margin:16px 0 2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 2px;border-top:1px solid var(--border);min-height:46px;transition:background .16s}
+.sec h2+div .row{border-top:none}
+.row:hover{background:var(--surface2);border-radius:8px;padding-left:8px;padding-right:8px}
+.row .lbl{flex:none;font-size:13.5px;font-weight:500}
+.row .sub{display:block;font-size:11.5px;color:var(--text2);margin-top:3px;font-weight:400}
+.row .ctrl{display:flex;align-items:center;gap:10px;min-width:0}
+.row input[type=text],.row input[type=number],.row select{flex:none;border:1px solid var(--border);background:var(--surface2);border-radius:9px;padding:8px 12px;outline:none;min-width:180px;transition:border-color .2s,background .2s,box-shadow .2s}
+.row select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235b6472' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px}
+.row input:focus,.row select:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+.switch{position:relative;width:42px;height:24px;flex:none;cursor:pointer}
+.switch input{opacity:0;width:0;height:0}
+.switch .sl{position:absolute;inset:0;background:var(--surface3);border-radius:24px;transition:background .22s var(--ease)}
+.switch .sl:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .22s var(--ease);box-shadow:0 1px 4px rgba(0,0,0,.28)}
+.switch input:checked+.sl{background:var(--accent)}
+.switch input:checked+.sl:before{transform:translateX(18px)}
+.clear-rows{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 12px}
+.clear-item{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 12px;cursor:pointer;transition:background .18s var(--ease),border-color .18s var(--ease)}
+.clear-item:hover{background:var(--surface3)}
+.clear-item input{accent-color:var(--accent)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swatch{width:26px;height:26px;border-radius:8px;cursor:pointer;border:2px solid transparent;flex:none;transition:transform .15s var(--ease),box-shadow .15s}
+.swatch:hover{transform:scale(1.12)}
+.swatch.sel{border-color:var(--text);box-shadow:0 0 0 3px var(--bg)}
+.seg{display:flex;gap:14px}
+.seg label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13.5px}
+.list .list-item{display:flex;align-items:center;gap:13px;padding:11px 15px;background:var(--surface);border:1px solid var(--border);border-radius:11px;margin-bottom:9px;min-height:54px;box-shadow:var(--shadow-sm);transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
+.list .list-item:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.li-fav{flex:none;width:32px;height:32px;border-radius:10px;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.li-main{flex:1;min-width:0}
+.li-t{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li-s{font-size:11.5px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.li-meta{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.li-sub{font-size:11.5px;color:var(--text2);white-space:nowrap}
+.li-actions{flex:none;display:flex;gap:6px}
+.chip{font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;white-space:nowrap}
+.chip.ok{background:rgba(22,163,74,.13);color:var(--ok)}
+.chip.bad{background:rgba(220,38,38,.12);color:var(--danger)}
+.chip.run{background:rgba(217,119,6,.14);color:#d97706}
+.chip.warn{background:rgba(255,184,77,.13);color:#ffb84d}
+.empty{padding:52px 20px;text-align:center;color:var(--text2);font-size:13.5px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;text-align:center;box-shadow:var(--shadow-sm);transition:transform .16s var(--ease)}
+.stat:hover{transform:translateY(-2px)}
+.stat .n{font-size:30px;font-weight:800;color:var(--accent)}
+.stat .l{font-size:12px;color:var(--text2);margin-top:5px}
+.pv-row{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-top:1px solid var(--border);font-size:13.5px}
+.pv-row span:last-child{color:var(--text2);text-align:right;font-size:12.5px}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 17px;font-size:13.5px;transition:background .18s var(--ease),border-color .18s,transform .12s var(--ease),box-shadow .18s;flex:none}
+.btn:hover{background:var(--surface2)}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 8px var(--accent-soft)}
+.btn.primary:hover{background:var(--accent2)}
+.btn.danger{color:var(--danger);border-color:rgba(220,38,38,.4)}
+.btn.danger:hover{background:rgba(220,38,38,.08)}
+.btn.mini{padding:5px 12px;font-size:12px;border-radius:8px}
+.about-logo{display:flex;align-items:center;gap:15px;margin-bottom:20px}
+.about-logo .al{width:56px;height:56px;border-radius:15px;background:linear-gradient(135deg,var(--accent),#7c3aed);color:#fff;font-size:25px;font-weight:800;display:flex;align-items:center;justify-content:center;letter-spacing:-1px;box-shadow:0 6px 18px var(--accent-soft);overflow:hidden}
+.about-logo .al img{width:100%;height:100%;object-fit:cover}
+.about-logo .an{font-size:20px;font-weight:800}
+.about-logo .av{font-size:12.5px;color:var(--text2);margin-top:2px}
+.about-sec h3{font-size:14px;margin:22px 0 10px}
+.about-sec p,.about-sec li{font-size:13px;line-height:1.8;color:var(--text);margin:0}
+.about-sec ul{padding-left:18px;margin:0}
+.about-sec code{background:var(--surface2);border-radius:5px;padding:1px 7px;font-size:12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px}
+.kv .k{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;transition:transform .16s var(--ease)}
+.kv .k:hover{transform:translateY(-2px)}
+.kv .k b{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:600}
+.kv .k span{font-size:12.5px}
+.settings-wrap{display:flex;gap:22px;max-width:980px;margin:0 auto;height:100%}
+.settings-nav{flex:none;width:210px;padding:14px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);align-self:flex-start}
+.settings-nav .sn{display:flex;align-items:center;gap:11px;padding:10px 14px;border-radius:10px;font-size:13.5px;cursor:pointer;color:var(--text2);transition:background .16s,color .16s;position:relative}
+.settings-nav .sn:hover{background:var(--surface2);color:var(--text)}
+.settings-nav .sn.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.settings-nav .sn.active::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--accent)}
+.settings-nav .sn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.settings-nav .sep{height:1px;background:var(--border);margin:8px 10px}
+.settings-main{flex:1;min-width:0;padding-bottom:40px}
+.settings-main .panel-sec{display:none}
+.settings-main .panel-sec.active{display:block;animation:fadeUp .22s var(--ease)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.setting-title{font-size:16px;font-weight:700;margin:6px 0 4px}
+.setting-desc{font-size:12.5px;color:var(--text2);margin-bottom:16px}
+.engine-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.engine-item{border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:border-color .2s,background .2s,transform .15s var(--ease)}
+.engine-item:hover{transform:translateY(-1px);border-color:var(--accent)}
+.engine-item.sel{border-color:var(--accent);background:var(--accent-soft)}
+.engine-item .ei{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;flex:none}
+.engine-item b{font-size:13px;display:block}
+.engine-item span{font-size:11px;color:var(--text2)}
+.engine-item .ck{margin-left:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(--border);flex:none;transition:border-color .2s,background .2s}
+.engine-item.sel .ck{border-color:var(--accent);background:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8'%3E%3Cpath d='M1 4.5l2.5 2.5L9 1.5' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-position:center;background-repeat:no-repeat}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:500;padding:16px}
+.modal.open{display:flex;animation:fadeIn .18s var(--ease)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.dlg{background:var(--surface);border-radius:16px;padding:22px;width:min(430px,94vw);box-shadow:var(--shadow);animation:dlgIn .22s var(--ease)}
+@keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.dlg-title{font-size:16px;font-weight:700;margin-bottom:10px}
+.dlg-body{font-size:13.5px;line-height:1.7;margin-bottom:16px;color:var(--text)}
+.dlg-actions{display:flex;justify-content:flex-end;gap:10px}
+.form label{display:block;margin-bottom:10px;font-size:12.5px;color:var(--text2)}
+.form input{width:100%;border:1px solid var(--border);background:var(--surface2);border-radius:9px;padding:9px 12px;outline:none;margin-top:5px;font-size:14px;transition:border-color .2s,background .2s,box-shadow .2s}
+.form input:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);background:rgba(18,20,26,.94);color:#fff;font-size:13px;padding:11px 20px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .22s var(--ease),transform .22s var(--ease);z-index:600;max-width:86vw;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#tr-pill{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(10px);background:rgba(18,20,26,.94);color:#fff;font-size:12.5px;padding:8px 14px;border-radius:999px;display:none;align-items:center;gap:8px;z-index:600;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+#tr-pill.show{display:flex;animation:trp .2s var(--ease) both}
+#tr-pill .dot{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.28);border-top-color:#fff;animation:trspin .8s linear infinite}
+#tr-pill.done .dot{border-color:#4cc38a;border-top-color:#4cc38a;animation:none}
+@keyframes trspin{to{transform:rotate(360deg)}}
+@keyframes trp{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#dl-pop{position:fixed;top:104px;right:14px;width:330px;display:flex;flex-direction:column;gap:8px;z-index:620;pointer-events:none}
+#dl-pop .dl-item{pointer-events:auto;background:rgba(24,26,32,.96);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;animation:dlIn .3s cubic-bezier(.2,.9,.3,1.08)}
+#dl-pop .dl-out{animation:dlOut .28s cubic-bezier(.5,0,.8,.5) forwards!important}
+@keyframes dlIn{from{opacity:0;transform:translateX(130%) scale(.95)}to{opacity:1;transform:none}}
+@keyframes dlOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(130%) scale(.95)}}
+.dl-top{display:flex;align-items:center;gap:10px;min-width:0}
+.dl-ico{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none;font-size:16px}
+.dl-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.dl-info b{font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-st{font-size:11.5px;color:#9aa3b2}
+.dl-x{margin-left:auto;flex:none;width:24px;height:24px;border:0;background:transparent;color:#8b93a3;border-radius:7px;cursor:pointer;font-size:14px;line-height:1}
+.dl-x:hover{background:rgba(255,255,255,.1);color:#fff}
+.dl-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.dl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4c8dff,#38d9a9);border-radius:3px;transition:width .25s var(--ease)}
+.dl-acts{display:flex;gap:8px}
+.dl-acts button{flex:1;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#e6e9ef;border-radius:8px;padding:7px 0;font-size:12px;cursor:pointer;transition:background .18s}
+.dl-acts button:hover{background:rgba(255,255,255,.14)}
+.dl-acts button.primary{background:var(--accent);border-color:transparent;color:#fff}
+.dl-acts button.primary:hover{background:var(--accent-hover)}
+body.dense #tab-strip{height:33px}
+body.dense .tab{height:26px}
+body.dense #toolbar{height:48px}
+.ext-card{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;animation:cardIn .2s var(--ease)}
+@keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ext-ico{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:none}
+.ext-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ext-info b{font-size:13.5px;color:var(--text)}
+.ext-info span{font-size:11.5px;color:var(--text3)}
+.ext-acts{margin-left:auto;display:flex;gap:6px;flex:none}
+.btn.sm{padding:5px 12px;font-size:12px;border-radius:8px}
+@media(max-width:720px){
+ #btn-home{display:none}
+ .tab{flex-basis:120px}
+ .search-in{width:140px}
+ .settings-wrap{flex-direction:column}
+ .settings-nav{width:100%;display:flex;overflow-x:auto;padding:6px}
+ .settings-nav .sn{flex:none;white-space:nowrap}
+ .settings-nav .sep{display:none}
+ .settings-nav .sn.active::before{display:none}
+ .sug-u{max-width:110px}
+ input[type=text],input[type=number],.search-in,.form input{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header id="chrome">
+  <div id="tab-strip">
+    <div class="brand-chip" id="brand-home" title="新标签页"><span>狗</span></div>
+  </div>
+  <div id="toolbar">
+    <button class="tb-btn" id="btn-back" title="后退"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="tb-btn" id="btn-fwd" title="前进"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="tb-btn" id="btn-reload" title="刷新 (F5)"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg></button>
+    <button class="tb-btn" id="btn-home" title="主页"><svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg></button>
+    <div id="address-box">
+      <span id="site-icon" class="plain"><svg viewBox="0 0 24 24"><path d="M12 11v6M12 8.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg></span>
+      <input id="address-input" spellcheck="false" autocomplete="off" placeholder="搜索或输入网址">
+      <div id="suggest-box"></div>
+    </div>
+    <div id="inc-pill" hidden>无痕</div>
+    <button class="tb-btn" id="btn-star" title="收藏 (Ctrl+D)"><svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></button>
+    <button class="tb-btn" id="btn-menu" title="菜单"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+  </div>
+</header>
+<main id="view-holder"></main>
+
+<div class="page" id="page-settings">
+  <div class="page-head">
+    <button class="icon-btn back" title="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1>设置</h1>
+  </div>
+  <div class="page-body" style="max-width:none;padding:0">
+    <div class="settings-wrap">
+      <div class="settings-nav">
+        <div class="sn active" data-sec="appearance"><svg viewBox="0 0 24 24"><path d="M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm0-14v14M5 12h14"/></svg>外观</div>
+        <div class="sn" data-sec="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>搜索引擎</div>
+        <div class="sn" data-sec="privacy"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg>隐私与安全</div>
+        <div class="sn" data-sec="download"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>下载</div>
+        <div class="sn" data-sec="default"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9M12 3l4.5 4.5M12 3l-4.5 4.5M12 12l9-9"/></svg>默认浏览器</div>
+        <div class="sn" data-sec="extensions"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3 3 3 0 0 1 2 3 3 3 0 0 1 1 2 3 3 0 0 1-3 3 3 3 0 0 1-2 3 3 3 0 0 1-3 1 3 3 0 0 1-2-3 3 3 0 0 1-3-3 3 3 0 0 1 1-2 3 3 0 0 1 2-3 3 3 0 0 1 2-3 3 3 0 0 1 2 0z"/><path d="M12 3v18"/></svg>扩展</div>
+        <div class="sn" data-sec="translate"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2c0 4-2 7-5 9"/><path d="M6 9c1.4 2.5 3.5 4.3 5.6 5"/><path d="M13.5 21l4-9 4 9M15 18h5"/></svg>翻译</div>
+        <div class="sep"></div>
+        <div class="sn" data-sec="about"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-7v-4m0-2h.01"/></svg>关于大狗叫</div>
+      </div>
+      <div class="settings-main">
+        <div class="panel-sec active" id="ps-appearance">
+          <div class="setting-title">外观</div>
+          <div class="setting-desc">个性化界面主题、颜色与显示密度</div>
+          <div class="sec"><h2>主题与颜色</h2>
+            <div class="row"><span class="lbl">界面主题</span><span class="ctrl"><select id="sel-theme"><option value="light">浅色</option><option value="dark">深色</option></select></span></div>
+            <div class="row"><span class="lbl">强调色</span><span class="ctrl"><span class="swatches" id="accent-swatches"></span></span></div>
+            <div class="row"><span class="lbl">界面密度</span><span class="ctrl"><span class="seg"><label><input type="radio" name="density" value="comfort"> 舒适</label><label><input type="radio" name="density" value="compact"> 紧凑</label></span></span></div>
+            <div class="row"><span class="lbl">界面字号 <b id="font-val">14</b></span><span class="ctrl"><input type="range" id="font-range" min="12" max="18" step="1" style="width:170px"></span></div>
+          </div>
+        </div>
+        <div class="panel-sec" id="ps-search">
+          <div class="setting-title">搜索引擎</div>
+          <div class="setting-desc">点击选择默认搜索引擎，地址栏与默认标签页搜索将使用它</div>
+          <div class="sec"><h2>默认引擎</h2>
+            <div class="row"><span class="lbl">当前默认</span><span class="ctrl"><span id="cur-engine-label"></span></span></div>
+            <div class="engine-grid" id="engine-grid"></div>
+          </div>
+        </div>
+        <div class="panel-sec" id="ps-privacy">
+          <div class="setting-title">隐私与安全</div>
+          <div class="setting-desc">独立的隐私保护：广告与恶意站点拦截、下载文件查毒、浏览数据一键清除</div>
+          <div class="sec"><h2>安全防护</h2>
+            <div class="row"><span class="lbl">拦截恶意网站<span class="sub">黑名单硬拦截 + 仿冒欺诈启发式提醒（低误判，正规网站可继续访问）</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-malware"><span class="sl"></span></label></span></div>
+            <div class="row"><span class="lbl">拦截流氓广告<span class="sub">在网络层阻止广告与弹窗来源</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-adblock"><span class="sl"></span></label></span></div>
+            <div class="row"><span class="lbl">下载文件杀毒扫描<span class="sub">下载完成后自动调用 Windows Defender 查毒</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-dlscan"><span class="sl"></span></label></span></div>
+          </div>
+          <div class="sec"><h2>隐私策略</h2>
+            <div class="row"><span class="lbl">拦截跟踪器<span class="sub">在网络层阻止对广告与跟踪域名的请求</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-tracker"><span class="sl"></span></label></span></div>
+            <div class="row"><span class="lbl">强制 HTTPS<span class="sub">http 请求自动升级为 https</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-https"><span class="sl"></span></label></span></div>
+            <div class="row"><span class="lbl">无痕标签页<span class="sub">独立会话，缓存与 Cookie 隔离，不留历史</span></span><span class="ctrl"><button class="btn mini" id="btn-new-incognito">新建无痕标签页</button></span></div>
+          </div>
+          <div class="sec"><h2>清除浏览数据</h2>
+            <div class="clear-rows">
+              <label class="clear-item"><input type="checkbox" id="cl-hist" checked> 历史记录</label>
+              <label class="clear-item"><input type="checkbox" id="cl-dl" checked> 下载记录</label>
+              <label class="clear-item"><input type="checkbox" id="cl-cache" checked> 缓存</label>
+              <label class="clear-item"><input type="checkbox" id="cl-cookie" checked> Cookie 与站点数据</label>
+              <label class="clear-item"><input type="checkbox" id="cl-fav"> 网站图标缓存</label>
+            </div>
+            <div class="row"><span class="lbl">清除所选数据<span class="sub">书签与外观设置会保留</span></span><span class="ctrl"><button class="btn danger" id="btn-clear-data">清除</button></span></div>
+          </div>
+          <div class="sec"><h2>加速与防弹窗</h2>
+            <div class="row"><span class="lbl">加速器<span class="sub">DNS 预解析 + 预连接，加快网页打开速度</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-accel" checked><span class="sl"></span></label></span></div>
+            <div class="row"><span class="lbl">看片管家<span class="sub">视频弹窗防护：拦截页面弹出的广告与恶意窗口，视频内容正常播放</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-watch" checked><span class="sl"></span></label></span></div>
+            <div class="row" style="margin-top:6px"><span class="lbl">网络代理<span class="sub">外国网站打不开或慢时选此项：系统代理直接跟随电脑设置；自定义需填本地代理软件地址，如 127.0.0.1:7890</span></span><span class="ctrl" style="display:flex;gap:8px;align-items:center"><select id="sel-proxy" style="background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-size:13px;outline:none"><option value="off">不使用代理</option><option value="system">使用系统代理</option><option value="custom">自定义代理</option></select><input type="text" id="inp-proxy" placeholder="127.0.0.1:7890" style="width:150px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-size:13px;outline:none"></span></div>
+          </div>
+        </div>
+        <div class="panel-sec" id="ps-download">
+          <div class="setting-title">下载</div>
+          <div class="setting-desc">管理下载目录与下载记录</div>
+          <div class="sec"><h2>下载设置</h2>
+            <div class="row"><span class="lbl">默认下载目录<span class="sub">留空则使用系统下载目录</span></span><span class="ctrl"><input type="text" id="inp-dir" placeholder="例如 D:\Downloads"></span></div>
+            <div class="row"><span class="lbl">下载记录</span><span class="ctrl"><button class="btn" id="btn-open-dl">打开下载管理</button></span></div>
+          </div>
+        </div>
+        <div class="panel-sec" id="ps-default">
+          <div class="setting-title">默认浏览器</div>
+          <div class="setting-desc">将大狗叫浏览器设为系统默认浏览器，点击网页链接时自动用大狗叫打开</div>
+          <div class="sec"><h2>系统关联</h2>
+            <div class="row"><span class="lbl">当前状态</span><span class="ctrl"><span id="default-state-label"></span></span></div>
+            <div class="row"><span class="lbl">设为默认<span class="sub">将 http/https 链接与 HTML/CSS/JS/TS 文件关联到大狗叫浏览器</span></span><span class="ctrl"><button class="btn primary" id="btn-default-set">设为默认浏览器</button></span></div>
+            <div class="row"><span class="lbl">离开默认<span class="sub">撤回协议与文件关联注册，恢复系统默认</span></span><span class="ctrl"><button class="btn danger" id="btn-default-leave">离开默认浏览器</button></span></div>
+          </div>
+        </div>
+        <div class="panel-sec" id="ps-extensions">
+          <div class="setting-title">扩展</div>
+          <div class="setting-desc">兼容 Chrome Manifest V2/V3 与火狐 WebExtensions 子集的扩展系统</div>
+          <div class="sec" style="padding:18px">
+            <div id="ext-list" style="display:flex;flex-direction:column;gap:10px"></div>
+            <div class="empty-tip" id="ext-empty" style="color:var(--text3);font-size:13px;padding:8px 2px">还没有安装扩展</div>
+          </div>
+        </div>
+        <div class="panel-sec" id="ps-translate">
+          <div class="setting-title">翻译</div>
+          <div class="setting-desc">打开外语网页时自动询问是否翻译，菜单栏可随时翻译或恢复原文</div>
+          <div class="sec"><h2>翻译设置</h2>
+            <div class="row"><span class="lbl">目标语言<span class="sub">外语网页会被翻译成这个语言</span></span><span class="ctrl"><select id="sel-tr-to" style="background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-size:13px;outline:none"><option value="zh-CN">简体中文</option><option value="zh-TW">繁体中文</option><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="fr">法语</option><option value="de">德语</option><option value="es">西班牙语</option><option value="pt">葡萄牙语</option><option value="it">意大利语</option><option value="ru">俄语</option><option value="ar">阿拉伯语</option><option value="th">泰语</option><option value="vi">越南语</option><option value="id">印尼语</option><option value="tr">土耳其语</option><option value="nl">荷兰语</option><option value="pl">波兰语</option><option value="uk">乌克兰语</option><option value="hi">印地语</option><option value="sv">瑞典语</option></select></span></div>
+            <div class="row"><span class="lbl">自动提示<span class="sub">进入外语站点时，在右上角询问是否翻译</span></span><span class="ctrl"><label class="switch"><input type="checkbox" id="sw-tr-auto" checked><span class="sl"></span></label></span></div>
+            <div class="row"><span class="lbl">翻译引擎<span class="sub">自动：先走 Microsoft，失败再走 Google；追求翻译质量可选大模型（需 OpenAI 兼容接口）</span></span><span class="ctrl"><select id="sel-tr-engine" style="background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-size:13px;outline:none"><option value="auto">自动</option><option value="microsoft">Microsoft</option><option value="google">Google</option><option value="libretranslate">LibreTranslate</option><option value="llm">大模型</option></select></span></div>
+            <div class="row"><span class="lbl">服务地址<span class="sub">LibreTranslate 或大模型接口地址，例如 http://127.0.0.1:5000、https://api.deepseek.com/v1</span></span><span class="ctrl"><input type="text" id="inp-tr-base" placeholder="https://libretranslate.com"></span></div>
+            <div class="row"><span class="lbl">模型名称<span class="sub">大模型引擎使用，例如 deepseek-chat、gpt-4o-mini</span></span><span class="ctrl"><input type="text" id="inp-tr-model" placeholder="deepseek-chat"></span></div>
+            <div class="row"><span class="lbl">接口密钥<span class="sub">大模型引擎使用，仅保存在本机</span></span><span class="ctrl"><input type="password" id="inp-tr-key" placeholder="sk-..."></span></div>
+            <div class="row"><span class="lbl">已关闭提示的站点<span class="sub">这些网站不再自动弹出翻译提示</span></span><span class="ctrl"><span id="tr-skip-hosts" style="color:var(--text3);font-size:13px">无</span><button class="btn mini" id="btn-tr-skip-clear">恢复提示</button></span></div>
+          </div>
+        </div>
+        <div class="panel-sec" id="ps-about">
+          <div class="setting-title">关于大狗叫</div>
+          <div class="setting-desc">内核架构与版本信息</div>
+          <div class="sec" style="padding:18px">
+            <div class="about-logo"><span class="al"><img src="dog.png" alt="大狗叫"></span><span><span class="an">大狗叫浏览器</span><br><span class="av" id="about-ver"></span></span></div>
+            <div class="kv">
+              <div class="k"><b>解析内核（自研）</b><span>TypeScript：网址/搜索词智能识别、URL 规范化</span></div>
+              <div class="k"><b>隐私内核（自研）</b><span>网络层跟踪器拦截、HTTPS 强化、无痕会话隔离</span></div>
+              <div class="k"><b>数据内核（自研）</b><span>历史/书签/下载/设置本地持久化，不上传</span></div>
+              <div class="k"><b>下载引擎（自研）</b><span>主进程流式直连下载，进度实时回传</span></div>
+              <div class="k"><b>扩展运行时（自研）</b><span>Chrome MV2/MV3 与 WebExtensions 子集：内容脚本注入、后台脚本、消息路由、本地存储、弹出页</span></div>
+              <div class="k"><b>渲染引擎</b><span>Chromium 134 · 支持 HTML5 / CSS3 / ES2023+ / WebGL / WASM</span></div>
+            </div>
+          </div>
+          <div class="sec" style="padding:18px">
+            <h3 style="margin-top:0">快捷键</h3>
+            <ul>
+              <li><code>Ctrl+T</code> 新建标签页 · <code>Ctrl+Shift+N</code> 无痕 · <code>Ctrl+W</code> 关闭</li>
+              <li><code>Ctrl+L</code> 聚焦地址栏 · <code>Ctrl+H</code> 历史 · <code>Ctrl+J</code> 下载 · <code>Ctrl+D</code> 收藏</li>
+              <li><code>Ctrl+=</code> / <code>Ctrl+-</code> / <code>Ctrl+0</code> 缩放 · <code>F5</code> 刷新</li>
+            </ul>
+          </div>
+          <div class="sec" style="padding:18px">
+            <h3 style="margin-top:0">隐私说明</h3>
+            <ul>
+              <li>历史、书签、下载记录、设置保存在本机用户数据目录</li>
+              <li>无痕标签页使用独立会话，缓存与 Cookie 隔离，关闭即弃；不写入历史</li>
+              <li>拦截与统计均在本地完成，不上传任何浏览数据</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-history">
+  <div class="page-head">
+    <button class="icon-btn back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1>历史记录</h1>
+    <input id="his-search" class="search-in" placeholder="搜索历史记录">
+  </div>
+  <div class="page-body">
+    <div class="toolrow"><span id="his-count"></span><button class="btn danger" id="his-clear">清空历史</button></div>
+    <div id="his-list" class="list"></div>
+  </div>
+</div>
+
+<div class="page" id="page-bookmarks">
+  <div class="page-head">
+    <button class="icon-btn back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1>书签</h1>
+    <button class="btn primary" id="bm-add" style="margin-left:auto">添加书签</button>
+    <button class="btn danger" id="bm-clear">清空</button>
+  </div>
+  <div class="page-body"><div id="bm-list" class="list"></div></div>
+</div>
+
+<div class="page" id="page-downloads">
+  <div class="page-head">
+    <button class="icon-btn back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1>下载管理</h1>
+    <input id="dl-search" class="search-in" placeholder="搜索记录" style="width:130px">
+    <input id="dl-url" class="search-in" placeholder="粘贴文件链接添加" style="width:240px">
+    <button class="btn primary" id="dl-add" style="flex:none">添加</button>
+  </div>
+  <div class="page-body">
+    <div class="toolrow"><span>内核网络层直连下载并保存到本地</span><button class="btn danger" id="dl-clear">清空记录</button></div>
+    <div id="dl-list" class="list"></div>
+  </div>
+</div>
+
+<div class="page" id="page-privacy">
+  <div class="page-head">
+    <button class="icon-btn back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1>隐私报告</h1>
+  </div>
+  <div class="page-body">
+    <div class="stat-grid">
+      <div class="stat"><div class="n" id="pv-nav">0</div><div class="l">本次会话导航</div></div>
+      <div class="stat"><div class="n" id="pv-search">0</div><div class="l">搜索次数</div></div>
+      <div class="stat"><div class="n" id="pv-https">0</div><div class="l">HTTPS 导航</div></div>
+      <div class="stat"><div class="n" id="pv-block">0</div><div class="l">网络层拦截</div></div>
+    </div>
+    <div class="sec"><h2>拦截记录</h2><div id="pv-list" class="list" style="margin-top:10px"></div></div>
+    <div class="sec"><h2>隐私策略状态</h2><div id="pv-status"></div></div>
+  </div>
+</div>
+
+<div id="dialog" class="modal">
+  <div class="dlg"><div class="dlg-title"></div><div class="dlg-body"></div><div class="dlg-actions"></div></div>
+</div>
+<div id="tr-pill"><span class="dot"></span><span id="tr-pill-text">正在翻译</span></div>
+<div id="toast"></div>
+<div id="dl-pop"></div>
+
+<script src="kernel.js"></script>
+<script>
+const K = window.DGBrowser;
+K.init();
+setTimeout(() => {
+  try {
+    const sites = new Set();
+    [...K.historyAll(), ...K.bookmarksAll()].forEach(it => { try { const h = new URL(it.url).hostname; if (h && h.indexOf(".") >= 0) sites.add(h); } catch (e) { } });
+    window.dgb.send("net:presolve-many", [...sites].slice(0, 20));
+  } catch (e) { }
+}, 1200);
+let tabState = [];
+let stats = { nav: 0, search: 0, https: 0, inc: 0, blocked: [], trackerBlock: true, httpsOnly: false };
+let isDefaultBrowser = false;
+let pageOpen = "";
+let sugItems = [], sugIndex = -1;
+const $ = (s, e) => (e || document).querySelector(s);
+const $$ = (s, e) => [...(e || document).querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hostOf = u => { try { return new URL(u).hostname; } catch (e) { return u; } };
+const fmtTime = ts => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const fmtBytes = n => n == null ? "—" : n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+const cur = () => tabState.find(t => t.active) || null;
+function favColor(url) {
+  let h = 0; const s = hostOf(url) || "dgb";
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return "hsl(" + h + ",55%,48%)";
+}
+const ENG = K.ENGINES;
+const ENG_COLORS = { bing: "#008373", baidu: "#2932e1", google: "#4285f4", sogou: "#ff7800", so360: "#1fbf75", quark: "#4c6cf5" };
+const FAV_SRCS = [
+  d => "https://favicon.im/" + d,
+  d => "https://www.google.com/s2/favicons?domain=" + d + "&sz=64",
+  d => "https://" + d + "/favicon.ico",
+];
+let favCache = {};
+try { favCache = JSON.parse(localStorage.getItem("dgb_favcache") || "{}"); } catch (e) { }
+function favIcon(host, letter, bg, cls) {
+  const wrap = document.createElement("span");
+  wrap.className = "favwrap" + (cls ? " " + cls : "");
+  if (bg) wrap.style.background = bg;
+  wrap.textContent = letter || "";
+  const img = new Image();
+  img.className = "favimg";
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  const start = typeof favCache[host] === "number" && favCache[host] < FAV_SRCS.length ? favCache[host] : 0;
+  let tries = 0;
+  const tryLoad = () => {
+    if (tries >= FAV_SRCS.length) return;
+    const idx = (start + tries) % FAV_SRCS.length;
+    tries++;
+    img.src = FAV_SRCS[idx](host);
+  };
+  img.onload = () => {
+    favCache[host] = (start + tries - 1) % FAV_SRCS.length;
+    try { localStorage.setItem("dgb_favcache", JSON.stringify(favCache)); } catch (e) { }
+    wrap.textContent = "";
+    wrap.appendChild(img);
+    wrap.classList.add("img-on");
+  };
+  img.onerror = tryLoad;
+  tryLoad();
+  return wrap;
+}
+let toastTimer;
+function trPill(p) {
+  const el = $("#tr-pill"), txt = $("#tr-pill-text");
+  if (!el || !txt) return;
+  if (p.state === "hide") { el.classList.remove("show"); el.classList.remove("done"); return; }
+  if (p.state === "done") {
+    el.classList.add("show"); el.classList.add("done");
+    txt.textContent = p.text || "翻译完成";
+    setTimeout(() => { el.classList.remove("show"); el.classList.remove("done"); }, 1600);
+    return;
+  }
+  el.classList.add("show"); el.classList.remove("done");
+  txt.textContent = p.text || (p.total ? "正在翻译 " + (p.done || 0) + "/" + p.total + " 段" : "正在翻译");
+}
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400); }
+
+function applyTheme() {
+  document.documentElement.dataset.theme = K.getSettings().theme;
+  document.documentElement.style.setProperty("--accent", K.getSettings().accent);
+  document.documentElement.style.setProperty("--ui-font", K.getSettings().fontSize + "px");
+  document.body.classList.toggle("dense", K.getSettings().density === "compact");
+  updateEngineLabels();
+}
+function updateEngineLabels() {
+  const eng = ENG[K.getSettings().searchEngine] || ENG.bing;
+  $("#address-input").placeholder = "用" + eng.name + "搜索，或输入网址";
+  const cl = $("#cur-engine-label");
+  if (cl) cl.textContent = eng.name;
+  $$("#engine-grid .engine-item").forEach(el => el.classList.toggle("sel", el.dataset.key === K.getSettings().searchEngine));
+  $("#about-ver").textContent = "版本 1.2.0 · " + K.KERNEL_NAME + " " + K.VERSION;
+}
+
+function renderTabs() {
+  const strip = $("#tab-strip");
+  $$(".tab", strip).forEach(n => n.remove());
+  tabState.forEach(t => {
+    const b = document.createElement("div");
+    b.className = "tab" + (t.active ? " active" : "") + (t.incognito ? " incognito" : "");
+    const letter = t.url.indexOf("ntp.html") >= 0 ? "家" : (hostOf(t.url)[0] || "?").toUpperCase();
+    b.innerHTML = '<span class="tab-title">' + esc(t.title || "新标签页") + '</span><span class="tab-close">×</span>';
+    const fav = favIcon(hostOf(t.url), letter, t.incognito ? "#5b21b6" : favColor(t.url), "tab-fav");
+    b.insertBefore(fav, b.firstChild);
+    b.addEventListener("click", e => { if (e.target.classList.contains("tab-close")) { e.stopPropagation(); window.dgb.send("tab:close", t.id); } else window.dgb.send("tab:activate", t.id); });
+    b.addEventListener("auxclick", e => { if (e.button === 1) window.dgb.send("tab:close", t.id); });
+    strip.appendChild(b);
+  });
+  let add = strip.querySelector("#tab-add");
+  if (!add) {
+    add = document.createElement("button");
+    add.id = "tab-add"; add.textContent = "+";
+    add.title = "新建标签页";
+    add.addEventListener("click", () => window.dgb.send("tab:new", false));
+    strip.appendChild(add);
+  }
+}
+
+function updateChrome() {
+  const t = cur();
+  $("#btn-back").disabled = !(t && t.canBack);
+  $("#btn-fwd").disabled = !(t && t.canFwd);
+  $("#btn-reload").classList.toggle("loading", !!(t && t.loading));
+  const addr = $("#address-input");
+  addr.value = (t && t.url.indexOf("ntp.html") < 0 && t.url.indexOf("blocked.html") < 0 ? t.url : "");
+  const ic = $("#site-icon");
+  let kind = "plain";
+  if (t && t.url.indexOf("http") === 0) { try { kind = new URL(t.url).protocol === "https:" ? "ok" : "warn"; } catch (e) { } }
+  ic.className = kind;
+  $("#btn-star").classList.toggle("active", !!(t && t.url.indexOf("http") === 0 && K.isBookmarked(t.url)));
+  $("#inc-pill").hidden = !(t && t.incognito);
+}
+
+window.dgb.on("tabs:update", list => {
+  tabState = list;
+  renderTabs();
+  updateChrome();
+  const a = cur();
+  if (a) K.setSettings({ incognito: !!a.incognito });
+});
+window.dgb.on("nav:event", ({ url, title, ev }) => {
+  if (ev === "navigate") K.recordHistory(title || url, url);
+  else if (ev === "title") K.updateHistoryTitle(url, title);
+});
+window.dgb.on("stats:update", s => { stats = s; if (pageOpen === "privacy") renderPrivacy(); });
+const dlCards = new Map();
+function dlSizeFmt(n) { n = Number(n) || 0; if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB"; if (n >= 1024) return Math.round(n / 1024) + " KB"; return n + " B"; }
+function dlCard(url, item) {
+  if (dlCards.has(url)) return dlCards.get(url);
+  const el = document.createElement("div");
+  el.className = "dl-item";
+  const top = document.createElement("div");
+  top.className = "dl-top";
+  const ico = document.createElement("div");
+  ico.className = "dl-ico";
+  ico.textContent = "↓";
+  const info = document.createElement("div");
+  info.className = "dl-info";
+  const b = document.createElement("b");
+  b.textContent = item.name;
+  const st = document.createElement("span");
+  st.className = "dl-st";
+  st.textContent = "正在下载…";
+  info.append(b, st);
+  const x = document.createElement("button");
+  x.className = "dl-x";
+  x.textContent = "✕";
+  top.append(ico, info, x);
+  const bar = document.createElement("div");
+  bar.className = "dl-bar";
+  bar.innerHTML = "<i></i>";
+  const acts = document.createElement("div");
+  acts.className = "dl-acts";
+  const o = document.createElement("button");
+  o.className = "dl-open";
+  o.textContent = "打开";
+  o.style.display = "none";
+  const s = document.createElement("button");
+  s.className = "dl-show";
+  s.textContent = "打开文件夹";
+  s.style.display = "none";
+  const r = document.createElement("button");
+  r.className = "dl-retry";
+  r.textContent = "重试";
+  r.style.display = "none";
+  acts.append(o, s, r);
+  el.append(top, bar, acts);
+  x.addEventListener("click", () => { el.classList.add("dl-out"); setTimeout(() => el.remove(), 280); dlCards.delete(url); });
+  o.addEventListener("click", () => window.dgb.send("dl:open", el.dataset.path));
+  s.addEventListener("click", () => window.dgb.send("dl:show", el.dataset.path));
+  r.addEventListener("click", () => { el.remove(); dlCards.delete(url); window.dgb.send("dl:add", url); });
+  const pop = $("#dl-pop");
+  pop.prepend(el);
+  while (pop.children.length > 5) pop.lastElementChild.remove();
+  dlCards.set(url, el);
+  return el;
+}
+window.dgb.on("dl:event", ({ ev, item }) => {
+  if (ev === "add") K.addDownload(item.url, item.name);
+  else if (ev === "update") K.updateDownload(item.url, { status: item.status, size: item.size, path: item.path });
+  if (pageOpen === "downloads") renderDownloads();
+  if (ev === "add") { toast("开始下载：" + item.name); dlCard(item.url, item); }
+  else if (item.status === "downloading") {
+    const el = dlCard(item.url, item);
+    const pct = item.total > 0 ? Math.min(100, Math.round(item.size / item.total * 100)) : 0;
+    el.querySelector(".dl-bar i").style.width = pct + "%";
+    el.querySelector(".dl-st").textContent = "正在下载 " + dlSizeFmt(item.size) + (item.total > 0 ? " / " + dlSizeFmt(item.total) + "（" + pct + "%）" : "");
+  } else if (item.status === "scanning") {
+    const el = dlCard(item.url, item);
+    el.querySelector(".dl-bar i").style.width = "100%";
+    el.querySelector(".dl-st").textContent = "正在查毒…";
+  } else if (item.status === "done") {
+    const el = dlCard(item.url, item);
+    el.dataset.path = item.path || "";
+    el.querySelector(".dl-bar i").style.width = "100%";
+    const stEl = el.querySelector(".dl-st");
+    if (item.safety === "danger" || item.safety === "infected") {
+      stEl.textContent = "危险：" + (item.note || "检测到恶意内容");
+      stEl.style.color = "#ff6b6b";
+      el.querySelector(".dl-ico").style.color = "#ff6b6b";
+      el.querySelector(".dl-bar i").style.background = "linear-gradient(90deg,#ff6b6b,#ff8a5c)";
+    } else if (item.safety === "suspicious") {
+      stEl.textContent = "可疑：" + (item.note || "未发现明确恶意，但含可疑特征");
+      stEl.style.color = "#ffb84d";
+      el.querySelector(".dl-ico").style.color = "#ffb84d";
+    } else {
+      stEl.textContent = "已下载" + (item.safety === "clean" ? " · 已通过查毒" : "");
+      stEl.style.color = "#9aa3b2";
+    }
+    el.querySelector(".dl-open").style.display = "block";
+    el.querySelector(".dl-show").style.display = "block";
+    if (item.safety === "danger" || item.safety === "infected") toast("下载内容检测到危险，请谨慎打开：" + item.name);
+    else toast("下载完成：" + item.name);
+  } else if (item.status === "fail") {
+    const el = dlCard(item.url, item);
+    el.querySelector(".dl-st").textContent = "下载失败";
+    el.querySelector(".dl-st").style.color = "#ff6b6b";
+    el.querySelector(".dl-retry").style.display = "block";
+    toast("下载失败，已在新窗口打开");
+  }
+});
+window.dgb.on("default:state", ok => {
+  isDefaultBrowser = !!ok;
+  const t = $("#default-state-label");
+  if (t) t.textContent = ok ? "大狗叫浏览器已是默认浏览器" : "尚未设为默认浏览器";
+  if (ok) toast("已成功设为默认浏览器");
+});
+window.dgb.on("page:open", name => { if (name) openPage(name); });
+
+function suggestItems() {
+  const q = $("#address-input").value.trim().toLowerCase();
+  const seen = {};
+  sugItems = [];
+  [...K.historyAll(), ...K.bookmarksAll()].forEach(it => {
+    const u = (it.url || "").toLowerCase();
+    if (!seen[it.url] && (u.indexOf(q) >= 0 || (it.title || "").toLowerCase().indexOf(q) >= 0)) { seen[it.url] = 1; sugItems.push(it); }
+  });
+  return q;
+}
+function updateSuggest() {
+  const box = $("#suggest-box");
+  if (document.activeElement !== $("#address-input")) { box.classList.remove("open"); return; }
+  const q = suggestItems();
+  if (!q || !sugItems.length) { box.classList.remove("open"); return; }
+  sugIndex = -1;
+  box.innerHTML = sugItems.map((it, i) => '<div class="sug" data-i="' + i + '"><span class="sug-fav" style="background:' + favColor(it.url) + '">' + esc((hostOf(it.url)[0] || "?").toUpperCase()) + '</span><span class="sug-t">' + esc(it.title || hostOf(it.url)) + '</span><span class="sug-u">' + esc(it.url) + '</span></div>').join("");
+  box.classList.add("open");
+  $$(".sug-fav", box).forEach((el, i) => { const it = sugItems[i]; if (it) el.replaceWith(favIcon(hostOf(it.url), el.textContent, el.style.background, "sug-fav")); });
+  $$(".sug", box).forEach(el => el.addEventListener("click", () => { const it = sugItems[+el.dataset.i]; $("#address-input").value = it.url; closeSuggest(); go(it.url); }));
+}
+function moveSuggest(d) { if (!sugItems.length) return; sugIndex = (sugIndex + d + sugItems.length) % sugItems.length; $$(".sug", $("#suggest-box")).forEach((el, i) => el.classList.toggle("cur", i === sugIndex)); }
+function closeSuggest() { const b = $("#suggest-box"); b.classList.remove("open"); b.innerHTML = ""; sugItems = []; }
+function go(raw) { const p = K.parseInput(raw); window.dgb.send("nav:go", p.url, p.type); }
+function goHome() { window.dgb.send("tab:home"); }
+
+function toggleBookmark() {
+  const t = cur();
+  if (!t || t.url.indexOf("http") !== 0) { toast("请先打开一个网页"); return; }
+  if (K.isBookmarked(t.url)) { K.removeBookmark(t.url); toast("已取消收藏"); }
+  else { K.addBookmark(t.title || hostOf(t.url), t.url); toast("已添加到书签"); }
+  updateChrome();
+}
+
+function hideMenu() { window.dgb.send("menu:close"); }
+function toggleMenu() { window.dgb.send("menu:open"); }
+function openPage(name) {
+  pageOpen = name;
+  hideMenu(); closeSuggest();
+  $$(".page").forEach(p => p.classList.remove("open"));
+  $("#page-" + name).classList.add("open");
+  window.dgb.send("panel:open", true);
+  if (name === "history") renderHistory();
+  if (name === "bookmarks") renderBookmarks();
+  if (name === "downloads") renderDownloads();
+  if (name === "privacy") renderPrivacy();
+  if (name === "settings") syncSettingsUI();
+}
+function closePages() {
+  pageOpen = "";
+  $$(".page").forEach(p => p.classList.remove("open"));
+  window.dgb.send("panel:open", false);
+}
+
+function renderHistory() {
+  const list = $("#his-list");
+  const q = $("#his-search").value.trim().toLowerCase();
+  const items = K.historySearch(q);
+  $("#his-count").textContent = "共 " + K.historyAll().length + " 条记录";
+  list.innerHTML = items.length ? "" : '<div class="empty">暂无历史记录。</div>';
+  items.forEach(h => {
+    const el = document.createElement("div"); el.className = "list-item";
+    el.innerHTML = '<span class="li-fav" data-fav data-host="' + esc(hostOf(h.url)) + '" style="background:' + favColor(h.url) + '">' + esc((hostOf(h.url)[0] || "?").toUpperCase()) + '</span><div class="li-main"><div class="li-t">' + esc(h.title || hostOf(h.url)) + '</div><div class="li-s">' + esc(h.url) + '</div></div><div class="li-meta"><span class="li-sub">' + fmtTime(h.ts) + '</span></div><div class="li-actions"><button class="btn mini" data-a="open">打开</button><button class="btn mini" data-a="del">删除</button></div>';
+    el.querySelector('[data-a=open]').addEventListener("click", () => { closePages(); go(h.url); });
+    el.querySelector('[data-a=del]').addEventListener("click", () => { K.historyRemove(h.url); renderHistory(); });
+    list.appendChild(el);
+  });
+  list.querySelectorAll("[data-fav]").forEach(el => el.replaceWith(favIcon(el.dataset.host, el.textContent, el.style.background, "li-fav")));
+}
+function renderBookmarks() {
+  const list = $("#bm-list");
+  const items = K.bookmarksAll();
+  list.innerHTML = items.length ? "" : '<div class="empty">暂无书签。打开网页后按 Ctrl+D 收藏。</div>';
+  items.forEach(b => {
+    const el = document.createElement("div"); el.className = "list-item";
+    el.innerHTML = '<span class="li-fav" data-fav data-host="' + esc(hostOf(b.url)) + '" style="background:' + favColor(b.url) + '">' + esc((hostOf(b.url)[0] || "?").toUpperCase()) + '</span><div class="li-main"><div class="li-t">' + esc(b.name || hostOf(b.url)) + '</div><div class="li-s">' + esc(b.url) + '</div></div><div class="li-meta"><span class="li-sub">' + fmtTime(b.ts) + '</span></div><div class="li-actions"><button class="btn mini" data-a="open">打开</button><button class="btn mini" data-a="del">删除</button></div>';
+    el.querySelector('[data-a=open]').addEventListener("click", () => { closePages(); go(b.url); });
+    el.querySelector('[data-a=del]').addEventListener("click", () => { K.removeBookmark(b.url); renderBookmarks(); });
+    list.appendChild(el);
+  });
+  list.querySelectorAll("[data-fav]").forEach(el => el.replaceWith(favIcon(el.dataset.host, el.textContent, el.style.background, "li-fav")));
+}
+function renderDownloads() {
+  const list = $("#dl-list");
+  const q = $("#dl-search").value.trim().toLowerCase();
+  const items = K.downloadsAll().filter(d => !q || d.name.toLowerCase().indexOf(q) >= 0 || d.url.toLowerCase().indexOf(q) >= 0);
+  list.innerHTML = items.length ? "" : '<div class="empty">暂无下载记录。可在上方粘贴文件链接添加下载。</div>';
+  items.forEach(d => {
+    const el = document.createElement("div"); el.className = "list-item";
+    const stx = { done: ["ok", "已完成"], fail: ["bad", "失败"], scanning: ["run", "杀毒扫描中"], downloading: ["run", "下载中"] }[d.status] || ["run", "下载中"];
+    const safetyMap = { clean: ["ok", "已扫描·无威胁"], infected: ["bad", "发现病毒!"], danger: ["bad", "检测到危险"], suspicious: ["warn", "可疑"], noengine: ["run", "未扫描(无杀毒引擎)"], unknown: ["run", "扫描结果未知"], "": ["run", "未扫描"] };
+    const saf = safetyMap[d.safety] || safetyMap[""];
+    const safetyHtml = d.status === "done" ? '<span class="chip ' + saf[0] + '">' + saf[1] + '</span>' : "";
+    el.innerHTML = '<div class="li-main"><div class="li-t">' + esc(d.name) + '</div><div class="li-s">' + esc(d.url) + '</div></div><div class="li-meta">' + safetyHtml + '<span class="chip ' + stx[0] + '">' + stx[1] + '</span><span class="li-sub">' + fmtBytes(d.size) + ' · ' + fmtTime(d.ts) + '</span></div><div class="li-actions">' + (d.status === "done" ? '<button class="btn mini" data-a="open">打开</button>' : "") + (d.status === "fail" ? '<button class="btn mini" data-a="retry">重试</button>' : "") + '<button class="btn mini" data-a="del">删除</button></div>';
+    const ob = el.querySelector('[data-a=open]'); if (ob) ob.addEventListener("click", () => window.dgb.send("dl:open", d.path || ""));
+    const rb = el.querySelector('[data-a=retry]'); if (rb) rb.addEventListener("click", () => { K.downloadRemove(d.url); window.dgb.send("dl:add", d.url); renderDownloads(); });
+    el.querySelector('[data-a=del]').addEventListener("click", () => { K.downloadRemove(d.url); renderDownloads(); });
+    list.appendChild(el);
+  });
+}
+function renderPrivacy() {
+  $("#pv-nav").textContent = stats.nav;
+  $("#pv-search").textContent = stats.search;
+  $("#pv-https").textContent = stats.https;
+  $("#pv-block").textContent = stats.blocked.length;
+  const list = $("#pv-list");
+  const bs = stats.blocked.slice().reverse();
+  list.innerHTML = bs.length ? "" : '<div class="empty">本次会话尚未在网络层拦截到恶意/广告/跟踪请求。</div>';
+  bs.forEach(b => {
+    const el = document.createElement("div"); el.className = "list-item";
+    const r = b.reason === "malicious" ? ["bad", "恶意网站"] : ["run", "广告/跟踪"];
+    el.innerHTML = '<div class="li-main"><div class="li-t">' + esc(b.host) + '</div><div class="li-s">' + (b.reason === "malicious" ? "恶意/钓鱼域名 · 已硬性拦截" : "广告/跟踪域名 · 请求已在网络层阻止") + '</div></div><div class="li-meta"><span class="chip ' + r[0] + '">' + r[1] + '</span><span class="li-sub">' + fmtTime(b.ts) + '</span></div>';
+    list.appendChild(el);
+  });
+  const st = $("#pv-status");
+  st.innerHTML = "";
+  const mal = bs.filter(x => x.reason === "malicious").length;
+  const adv = bs.length - mal;
+  [["恶意网站拦截", stats.malwareBlock ? "已开启 · 本会话拦截 " + mal + " 个" : "已关闭"], ["广告/跟踪拦截", stats.trackerBlock ? "已开启 · 本会话拦截 " + adv + " 个" : "已关闭"], ["下载杀毒扫描", stats.dlScan ? "已开启（Windows Defender）" : "已关闭"], ["强制 HTTPS", stats.httpsOnly ? "已开启" : "已关闭"], ["加速器", stats.accel ? "已开启（DNS 预解析）" : "已关闭"], ["看片管家", stats.watch ? "已开启（拦截弹窗）" : "已关闭"], ["无痕会话隔离", "独立会话，缓存与 Cookie 关闭即弃"], ["本地存储", "历史/书签/下载/设置仅保存在本机"]].forEach(x => { st.innerHTML += '<div class="pv-row"><span>' + x[0] + '</span><span>' + x[1] + '</span></div>'; });
+}
+
+const ACCENTS = ["#2563eb", "#e11d48", "#16a34a", "#7c3aed", "#ea580c", "#0d9488", "#db2777", "#64748b"];
+function saveSettings() { K.setSettings({}); sendPrivacyConfig(); window.dgb.send("settings:dir", K.getSettings().downloadDir); applyTheme(); }
+function sendPrivacyConfig() {
+  window.dgb.send("privacy:config", { trackerBlock: K.getSettings().trackerBlock, httpsOnly: K.getSettings().httpsOnly, malwareBlock: K.getSettings().malwareBlock !== false, adBlock: K.getSettings().adBlock !== false, dlScan: K.getSettings().dlScan !== false, accel: K.getSettings().accel !== false, watch: K.getSettings().watch !== false });
+}
+function buildSwatches() {
+  const a = $("#accent-swatches"); a.innerHTML = "";
+  ACCENTS.forEach(c => { const s = document.createElement("span"); s.className = "swatch"; s.style.background = c; s.dataset.c = c; s.addEventListener("click", () => { K.setSettings({ accent: c }); saveSettings(); markSwatches(); }); a.appendChild(s); });
+}
+function markSwatches() { $$("#accent-swatches .swatch").forEach(s => s.classList.toggle("sel", s.dataset.c === K.getSettings().accent)); }
+function buildEngineGrid() {
+  const g = $("#engine-grid"); g.innerHTML = "";
+  Object.keys(ENG).forEach(k => {
+    const e = ENG[k];
+    const el = document.createElement("div");
+    el.className = "engine-item";
+    el.dataset.key = k;
+    el.innerHTML = '<span class="ei" style="background:' + (ENG_COLORS[k] || "#64748b") + '">' + esc(e.name[0]) + '</span><span style="min-width:0"><b>' + esc(e.name) + '</b><span>' + esc(e.url.split("/")[2]) + '</span></span><span class="ck"></span>';
+    el.addEventListener("click", () => { K.setSettings({ searchEngine: k }); saveSettings(); buildEngineGrid(); });
+    g.appendChild(el);
+  });
+  updateEngineLabels();
+}
+function syncSettingsUI() {
+  const s = K.getSettings();
+  $("#sel-theme").value = s.theme;
+  $$('input[name=density]').forEach(r => r.checked = r.value === s.density);
+  $("#font-range").value = s.fontSize; $("#font-val").textContent = s.fontSize;
+  $("#inp-dir").value = s.downloadDir;
+  $("#sw-tracker").checked = s.trackerBlock;
+  $("#sw-https").checked = s.httpsOnly;
+  $("#sw-malware").checked = s.malwareBlock !== false;
+  $("#sw-adblock").checked = s.adBlock !== false;
+  $("#sw-dlscan").checked = s.dlScan !== false;
+  $("#sw-accel").checked = s.accel !== false;
+  $("#sw-watch").checked = s.watch !== false;
+  $("#sel-proxy").value = s.proxyMode || "off";
+  $("#inp-proxy").value = s.proxyHost || "";
+  window.dgb.send("tr:get-config");
+  markSwatches();
+  buildEngineGrid();
+  updateEngineLabels();
+}
+function clearBrowsingData(sel) {
+  if (sel.indexOf("hist") >= 0) K.historyClear();
+  if (sel.indexOf("dl") >= 0) K.downloadsClear();
+  if (sel.indexOf("fav") >= 0) { try { localStorage.removeItem("dgb_favcache"); favCache = {}; } catch (e) { } }
+  window.dgb.send("privacy:clear", { cache: sel.indexOf("cache") >= 0, cookie: sel.indexOf("cookie") >= 0 });
+  window.dgb.send("stats:get");
+  renderHistory(); renderDownloads(); renderPrivacy();
+  toast("浏览数据已清除");
+}
+function confirmClear() {
+  const sel = [];
+  [["cl-hist", "hist"], ["cl-dl", "dl"], ["cl-cache", "cache"], ["cl-cookie", "cookie"], ["cl-fav", "fav"]].forEach(x => { if ($("#" + x[0]).checked) sel.push(x[1]); });
+  if (!sel.length) { toast("请至少选择一项要清除的数据"); return; }
+  showDialog({ title: "清除浏览数据", body: "将清除所选数据。书签与外观设置保留。", buttons: [{ text: "取消" }, { text: "清除", danger: true, onClick: () => clearBrowsingData(sel) }] });
+}
+function showDialog(o) {
+  const d = $("#dialog");
+  d.querySelector(".dlg-title").textContent = o.title || "";
+  d.querySelector(".dlg-body").innerHTML = o.body || "";
+  const acts = d.querySelector(".dlg-actions"); acts.innerHTML = "";
+  (o.buttons || [{ text: "关闭" }]).forEach(b => {
+    const btn = document.createElement("button");
+    btn.className = "btn" + (b.primary ? " primary" : "") + (b.danger ? " danger" : "");
+    btn.textContent = b.text;
+    btn.addEventListener("click", () => { const r = b.onClick && b.onClick(); if (r === false) return; d.classList.remove("open"); });
+    acts.appendChild(btn);
+  });
+  d.classList.add("open");
+}
+function addBookmarkDialog() {
+  showDialog({ title: "添加书签", body: '<div class="form"><label>名称<input id="dlg-name" placeholder="页面标题"></label><label>网址<input id="dlg-url" placeholder="例如 baidu.com 或完整网址"></label></div>', buttons: [{ text: "取消" }, { text: "添加", primary: true, onClick: () => { const n = $("#dlg-name").value.trim(), u = $("#dlg-url").value.trim(); if (!u) { toast("网址不能为空"); return false; } const p = K.parseInput(u); K.addBookmark(n || hostOf(p.url), p.url); renderBookmarks(); toast("已添加书签"); } }] });
+}
+function setDefaultBrowser() {
+  window.dgb.send("default:set");
+  toast("正在向系统注册默认浏览器…");
+}
+
+function handleMenuAction(act) {
+  if (act === "newtab") window.dgb.send("tab:new", false);
+  else if (act === "incognito") window.dgb.send("tab:new", true);
+  else if (act === "bookmark") toggleBookmark();
+  else if (act === "history") openPage("history");
+  else if (act === "bookmarks") openPage("bookmarks");
+  else if (act === "downloads") openPage("downloads");
+  else if (act === "settings") openPage("settings");
+  else if (act === "privacy") openPage("privacy");
+  else if (act === "cleardata") {
+    showDialog({ title: "清除浏览数据", body: "将清除：历史记录、下载记录、隐私统计、缓存与 Cookie。书签与设置保留。", buttons: [{ text: "取消" }, { text: "清除", danger: true, onClick: () => { clearBrowsingData(["hist", "dl", "cache", "cookie", "fav"]); } }] });
+  }
+  else if (act === "about") { openPage("settings"); $$(".settings-nav .sn").forEach(x => x.classList.remove("active")); $$(".settings-main .panel-sec").forEach(x => x.classList.remove("active")); const n = $(".settings-nav .sn[data-sec=about]"); n.classList.add("active"); $("#ps-about").classList.add("active"); }
+  else if (act === "extensions") { openPage("settings"); $$(".settings-nav .sn").forEach(x => x.classList.remove("active")); $$(".settings-main .panel-sec").forEach(x => x.classList.remove("active")); const n = $(".settings-nav .sn[data-sec=extensions]"); n.classList.add("active"); $("#ps-extensions").classList.add("active"); window.dgb.send("ext:list"); }
+  else if (act === "translate") window.dgb.send("tr:toggle");
+  else if (act === "default") setDefaultBrowser();
+  else if (act === "leave") { window.dgb.send("default:leave"); toast("正在撤回默认注册…"); }
+}
+
+function renderExtList(list) {
+  const box = $("#ext-list");
+  box.innerHTML = "";
+  $("#ext-empty").style.display = list.length ? "none" : "";
+  list.forEach(x => {
+    const card = document.createElement("div");
+    card.className = "ext-card";
+    const acts = [];
+    acts.push('<button class="btn sm" data-act-ext="toggle" data-id="' + x.id + '">' + (x.enabled ? "停用" : "启用") + "</button>");
+    if (x.hasAction) acts.push('<button class="btn sm primary" data-act-ext="popup" data-id="' + x.id + '">弹出</button>');
+    acts.push('<button class="btn sm danger" data-act-ext="remove" data-id="' + x.id + '">移除</button>');
+    card.innerHTML = '<span class="ext-ico">' + (x.name ? x.name[0] : "扩") + '</span><span class="ext-info"><b>' + x.name + '</b><span>v' + x.version + (x.enabled ? " · 运行中" : " · 已停用") + '</span></span><span class="ext-acts">' + acts.join("") + "</span>";
+    card.querySelectorAll("[data-act-ext]").forEach(b => b.addEventListener("click", () => {
+      const id = b.dataset.id;
+      if (b.dataset.actExt === "toggle") window.dgb.send("ext:toggle", id, !x.enabled);
+      else if (b.dataset.actExt === "popup") window.dgb.send("ext:open-popup", id);
+      else if (b.dataset.actExt === "remove") window.dgb.send("ext:remove", id);
+    }));
+    box.appendChild(card);
+  });
+}
+
+function renderTrSkipHosts(list) {
+  const el = $("#tr-skip-hosts");
+  if (!el) return;
+  const arr = Array.isArray(list) ? list : [];
+  el.textContent = arr.length ? arr.join("、") : "无";
+  el.title = arr.join("\n");
+}
+function fillTrConfig(c) {
+  if (!c) return;
+  $("#sel-tr-to").value = c.to || "zh-CN";
+  $("#sw-tr-auto").checked = c.autoPrompt !== false;
+  $("#sel-tr-engine").value = c.engine || "google";
+  $("#inp-tr-base").value = c.base || "";
+  $("#inp-tr-model").value = c.model || "";
+  $("#inp-tr-key").value = c.key || "";
+  renderTrSkipHosts(c.skipHosts || []);
+}
+function sendTrConfig(patch) { window.dgb.send("tr:config", patch); }
+
+function bindEvents() {
+  buildSwatches();
+  $("#brand-home").addEventListener("click", goHome);
+  $("#btn-back").addEventListener("click", () => window.dgb.send("tab:back"));
+  $("#btn-fwd").addEventListener("click", () => window.dgb.send("tab:fwd"));
+  $("#btn-reload").addEventListener("click", () => { const t = cur(); if (t && t.loading) window.dgb.send("tab:stop"); else window.dgb.send("tab:reload"); });
+  $("#btn-home").addEventListener("click", goHome);
+  $("#btn-star").addEventListener("click", toggleBookmark);
+  $("#btn-menu").addEventListener("click", e => { e.stopPropagation(); toggleMenu(); });
+  window.dgb.on("menu:action", act => { if (act) handleMenuAction(act); });
+  window.dgb.on("ext:list", list => { if (Array.isArray(list)) renderExtList(list); });
+  window.dgb.on("ext:install.result", r => { if (r) { toast(r.ok ? "扩展安装成功" : "安装失败：" + r.err); if (r.ok) window.dgb.send("ext:list"); } });
+  window.dgb.on("tr:toast", msg => { if (msg) toast(msg); });
+  window.dgb.on("tr:progress", p => { if (p) trPill(p); });
+  window.dgb.on("tr:config-res", c => { if (c) fillTrConfig(c); });
+  window.dgb.on("tr:skip-hosts", list => renderTrSkipHosts(list));
+  const ai = $("#address-input");
+  ai.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (sugIndex >= 0 && sugItems[sugIndex]) ai.value = sugItems[sugIndex].url;
+      closeSuggest();
+      const v = ai.value.trim(); if (v) go(v);
+    } else if (e.key === "Escape") closeSuggest();
+    else if (e.key === "ArrowDown") { e.preventDefault(); moveSuggest(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveSuggest(-1); }
+    else setTimeout(updateSuggest, 30);
+  });
+  ai.addEventListener("focus", updateSuggest);
+  let presolveTimer = null;
+  ai.addEventListener("input", () => {
+    if (presolveTimer) clearTimeout(presolveTimer);
+    presolveTimer = setTimeout(() => {
+      const v = ai.value.trim();
+      const m = v.match(/^([a-z0-9-]+(\.[a-z0-9-]+)+)/i);
+      if (m) window.dgb.send("net:presolve", m[1]);
+    }, 300);
+  });
+  $$(".page .back").forEach(b => b.addEventListener("click", closePages));
+  $$(".settings-nav .sn").forEach(n => n.addEventListener("click", () => {
+    $$(".settings-nav .sn").forEach(x => x.classList.remove("active"));
+    $$(".settings-main .panel-sec").forEach(x => x.classList.remove("active"));
+    n.classList.add("active");
+    $("#ps-" + n.dataset.sec).classList.add("active");
+    if (n.dataset.sec === "extensions") window.dgb.send("ext:list");
+  }));
+  $("#his-search").addEventListener("input", renderHistory);
+  $("#his-clear").addEventListener("click", () => showDialog({ title: "清除历史记录", body: "将删除全部浏览历史记录。", buttons: [{ text: "取消" }, { text: "清除", danger: true, onClick: () => { K.historyClear(); renderHistory(); toast("历史记录已清除"); } }] }));
+  $("#bm-add").addEventListener("click", addBookmarkDialog);
+  $("#bm-clear").addEventListener("click", () => { K.bookmarksClear(); renderBookmarks(); toast("书签已清空"); });
+  $("#dl-add").addEventListener("click", () => { const u = $("#dl-url").value.trim(); if (u) { const p = K.parseInput(u); window.dgb.send("dl:add", p.url); $("#dl-url").value = ""; } });
+  $("#dl-url").addEventListener("keydown", e => { if (e.key === "Enter") $("#dl-add").click(); });
+  $("#dl-search").addEventListener("input", renderDownloads);
+  $("#dl-clear").addEventListener("click", () => showDialog({ title: "清空下载记录", body: "将删除全部下载记录（已下载的文件不受影响）。", buttons: [{ text: "取消" }, { text: "清空", danger: true, onClick: () => { K.downloadsClear(); renderDownloads(); toast("下载记录已清空"); } }] }));
+  $("#btn-clear-data").addEventListener("click", confirmClear);
+  $("#btn-new-incognito").addEventListener("click", () => { window.dgb.send("tab:new", true); closePages(); });
+  $("#btn-open-dl").addEventListener("click", () => { closePages(); openPage("downloads"); });
+  $("#btn-default-set").addEventListener("click", setDefaultBrowser);
+  $("#sel-theme").addEventListener("change", e => { K.setSettings({ theme: e.target.value }); saveSettings(); });
+  $$('input[name=density]').forEach(r => r.addEventListener("change", e => { if (e.target.checked) { K.setSettings({ density: e.target.value }); saveSettings(); } }));
+  $("#font-range").addEventListener("input", e => { K.setSettings({ fontSize: +e.target.value }); $("#font-val").textContent = e.target.value; saveSettings(); });
+  $("#inp-dir").addEventListener("change", e => { K.setSettings({ downloadDir: e.target.value.trim() }); saveSettings(); });
+  $("#sw-tracker").addEventListener("change", e => { K.setSettings({ trackerBlock: e.target.checked }); saveSettings(); });
+  $("#sw-https").addEventListener("change", e => { K.setSettings({ httpsOnly: e.target.checked }); saveSettings(); });
+  $("#sw-malware").addEventListener("change", e => { K.setSettings({ malwareBlock: e.target.checked }); saveSettings(); });
+  $("#sw-adblock").addEventListener("change", e => { K.setSettings({ adBlock: e.target.checked }); saveSettings(); });
+  $("#sw-dlscan").addEventListener("change", e => { K.setSettings({ dlScan: e.target.checked }); saveSettings(); });
+  $("#sw-accel").addEventListener("change", e => { K.setSettings({ accel: e.target.checked }); saveSettings(); });
+  $("#sw-watch").addEventListener("change", e => { K.setSettings({ watch: e.target.checked }); saveSettings(); });
+  $("#sel-tr-to").addEventListener("change", e => sendTrConfig({ to: e.target.value }));
+  $("#sw-tr-auto").addEventListener("change", e => sendTrConfig({ autoPrompt: e.target.checked }));
+  $("#sel-tr-engine").addEventListener("change", e => sendTrConfig({ engine: e.target.value }));
+  $("#inp-tr-base").addEventListener("change", e => sendTrConfig({ base: e.target.value.trim() }));
+  $("#inp-tr-model").addEventListener("change", e => sendTrConfig({ model: e.target.value.trim() }));
+  $("#inp-tr-key").addEventListener("change", e => sendTrConfig({ key: e.target.value.trim() }));
+  $("#btn-tr-skip-clear").addEventListener("click", () => { sendTrConfig({ skipHosts: [] }); renderTrSkipHosts([]); });
+  $("#btn-default-leave").addEventListener("click", () => {
+    showDialog({ title: "离开默认浏览器", body: "将撤回 http/https 协议与 HTML/CSS/JS/TS 文件关联注册，恢复系统原有默认。", buttons: [{ text: "取消" }, { text: "撤回注册", danger: true, onClick: () => { window.dgb.send("default:leave"); toast("正在撤回注册…"); } }] });
+  });
+  $("#sel-proxy").addEventListener("change", () => {
+    const mode = $("#sel-proxy").value;
+    K.setSettings({ proxyMode: mode, proxyHost: $("#inp-proxy").value.trim() });
+    window.dgb.send("proxy:set", { mode, host: $("#inp-proxy").value });
+    toast(mode === "off" ? "已关闭代理" : mode === "system" ? "已启用系统代理" : "已启用自定义代理");
+  });
+  $("#inp-proxy").addEventListener("change", () => {
+    K.setSettings({ proxyMode: $("#sel-proxy").value, proxyHost: $("#inp-proxy").value.trim() });
+    window.dgb.send("proxy:set", { mode: $("#sel-proxy").value, host: $("#inp-proxy").value });
+    toast("代理设置已保存");
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#address-box")) closeSuggest();
+    if (!e.target.closest("#btn-menu")) hideMenu();
+  });
+  document.addEventListener("keydown", e => {
+    const k = e.ctrlKey || e.metaKey;
+    const key = (e.key || "").toLowerCase();
+    if (k && key === "t") { e.preventDefault(); window.dgb.send("tab:new", false); }
+    else if (k && e.shiftKey && key === "n") { e.preventDefault(); window.dgb.send("tab:new", true); }
+    else if (k && key === "w") { e.preventDefault(); const t = cur(); if (t) window.dgb.send("tab:close", t.id); }
+    else if (k && key === "l") { e.preventDefault(); ai.focus(); ai.select(); }
+    else if (k && key === "h") { e.preventDefault(); openPage("history"); }
+    else if (k && key === "j") { e.preventDefault(); openPage("downloads"); }
+    else if (k && key === "d") { e.preventDefault(); toggleBookmark(); }
+    else if (k && key === ",") { e.preventDefault(); openPage("settings"); }
+    else if (k && (key === "=" || key === "+")) { e.preventDefault(); window.dgb.send("zoom:set", 0.1); }
+    else if (k && key === "-") { e.preventDefault(); window.dgb.send("zoom:set", -0.1); }
+    else if (k && key === "0") { e.preventDefault(); window.dgb.send("zoom:set", 0); }
+    else if (key === "f5") { e.preventDefault(); const t = cur(); if (t && t.loading) window.dgb.send("tab:stop"); else window.dgb.send("tab:reload"); }
+    else if (key === "escape") { closeSuggest(); hideMenu(); }
+  });
+  window.dgb.send("privacy:config", { trackerBlock: K.getSettings().trackerBlock, httpsOnly: K.getSettings().httpsOnly, malwareBlock: K.getSettings().malwareBlock !== false, adBlock: K.getSettings().adBlock !== false, dlScan: K.getSettings().dlScan !== false, accel: K.getSettings().accel !== false, watch: K.getSettings().watch !== false });
+  window.dgb.send("settings:dir", K.getSettings().downloadDir);
+  window.dgb.send("stats:get");
+  window.dgb.send("default:check");
+  window.dgb.send("tab:new", false);
+  applyTheme();
+}
+bindEvents();
+</script>
+</body>
+</html>

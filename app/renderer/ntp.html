@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新标签页</title>
+<style>
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;overflow:hidden}
+#ntp{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg,linear-gradient(135deg,#0f2027,#203a43,#2c5364)) center/cover no-repeat;color:#fff;padding:24px}
+#ntp::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.5));pointer-events:none}
+#ntp>*{position:relative;z-index:1;max-width:760px;width:100%;animation:ntpIn .5s cubic-bezier(.22,.8,.32,1)}
+@keyframes ntpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:20px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent,#2563eb),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:cover}
+.brand-name{font-size:14px;font-weight:600;letter-spacing:1px}
+.inc{font-size:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:2px 9px}
+.clock{text-align:center;margin-bottom:6px}
+.time{font-size:clamp(46px,8vw,88px);font-weight:700;line-height:1;letter-spacing:1px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.date{font-size:16px;margin-top:8px;opacity:.92;letter-spacing:1px}
+.greet{font-size:15px;margin-top:6px;opacity:.8}
+.search{display:flex;align-items:center;background:rgba(255,255,255,.94);border-radius:26px;margin:26px 0 34px;height:52px;box-shadow:0 6px 26px rgba(0,0,0,.28)}
+.engine{flex:none;font-size:13px;font-weight:700;color:#374151;padding:0 16px;border-right:1px solid #e5e7eb;white-space:nowrap}
+.search input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;padding:0 14px;color:#111827}
+.search button{flex:none;margin:6px;padding:0 20px;border-radius:20px;background:var(--accent,#2563eb);color:#fff;font-size:14px;font-weight:600;height:40px;border:none;cursor:pointer}
+.search button:hover{filter:brightness(.88)}
+.shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(min-width:768px){.shortcuts{grid-template-columns:repeat(8,1fr)}}
+.sc{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:14px;cursor:pointer;position:relative;transition:background .15s}
+.sc:hover{background:rgba(255,255,255,.14)}
+.sc .i{width:46px;height:46px;border-radius:14px;color:#fff;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25);overflow:hidden}
+.favwrap.i{width:46px;height:46px;border-radius:14px;color:#fff;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25);overflow:hidden}
+.favimg{width:74%;height:74%;object-fit:contain;border-radius:5px}
+.favwrap.img-on{background:transparent !important}
+.sc .n{font-size:12px;max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc .x{position:absolute;top:2px;right:6px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:13px;display:none;align-items:center;justify-content:center;line-height:1;border:none;cursor:pointer}
+.sc:hover .x{display:flex}
+.add-sc .i{background:rgba(255,255,255,.16);border:1px dashed rgba(255,255,255,.5);font-size:22px;font-weight:400}
+.links{display:flex;justify-content:center;gap:10px;margin-top:40px;flex-wrap:wrap}
+.links button{color:#fff;opacity:.85;font-size:12.5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:6px 14px;cursor:pointer}
+.links button:hover{opacity:1;background:rgba(255,255,255,.22)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.open{display:flex}
+.dlg{background:#fff;border-radius:15px;padding:20px;width:min(400px,92vw);color:#111827}
+.dlg h3{margin:0 0 12px;font-size:16px}
+.dlg label{display:block;font-size:12.5px;color:#666;margin-bottom:10px}
+.dlg input{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;outline:none;margin-top:5px;font-size:14px;box-sizing:border-box}
+.dlg-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.dlg-acts button{border:1px solid #d1d5db;background:#fff;border-radius:8px;padding:8px 16px;font-size:13.5px;cursor:pointer}
+.dlg-acts button.p{background:var(--accent,#2563eb);border-color:var(--accent,#2563eb);color:#fff}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);background:rgba(20,22,26,.94);color:#fff;font-size:13px;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="ntp">
+  <div class="brand"><span class="logo"><img src="dog.png" alt="狗"></span><span class="brand-name">大狗叫浏览器</span><span class="inc" id="inc-badge" hidden>无痕模式</span></div>
+  <div class="clock"><div class="time" id="time">--:--:--</div><div class="date" id="date"></div><div class="greet" id="greet"></div></div>
+  <div class="search"><span class="engine" id="engine">必应</span><input id="q" placeholder="搜索或输入网址" autocomplete="off" spellcheck="false"><button id="go">搜索</button></div>
+  <div class="shortcuts" id="scs"></div>
+  <div class="links"><button data-p="history">历史记录</button><button data-p="bookmarks">书签</button><button data-p="downloads">下载</button><button data-p="settings">设置</button><button data-p="privacy">隐私报告</button><button id="add-sc">＋ 添加快捷方式</button></div>
+</div>
+<div class="modal" id="dlg"><div class="dlg"><h3>添加快捷方式</h3><label>名称<input id="d-name" placeholder="例如：百度"></label><label>网址<input id="d-url" placeholder="例如 baidu.com 或完整网址"></label><div class="dlg-acts"><button id="d-cancel">取消</button><button class="p" id="d-ok">添加</button></div></div></div>
+<div id="toast"></div>
+<script src="kernel.js"></script>
+<script>
+const K = window.DGBrowser;
+const inc = new URLSearchParams(location.search).get("inc") === "1";
+K.init({ seed: { incognito: inc } });
+try { const st = K.getSettings(); if (st.accent) document.documentElement.style.setProperty("--accent", st.accent); } catch (e) { /* ignore */ }
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hostOf = u => { try { return new URL(u).hostname; } catch (e) { return u; } };
+const FAV_SRCS = [
+  d => "https://favicon.im/" + d,
+  d => "https://www.google.com/s2/favicons?domain=" + d + "&sz=64",
+  d => "https://" + d + "/favicon.ico",
+];
+let favCache = {};
+try { favCache = JSON.parse(localStorage.getItem("dgb_favcache") || "{}"); } catch (e) { }
+function favIcon(host, letter, bg, cls) {
+  const wrap = document.createElement("span");
+  wrap.className = "favwrap" + (cls ? " " + cls : "");
+  if (bg) wrap.style.background = bg;
+  wrap.textContent = letter || "";
+  const img = new Image();
+  img.className = "favimg";
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  const start = typeof favCache[host] === "number" && favCache[host] < FAV_SRCS.length ? favCache[host] : 0;
+  let tries = 0;
+  const tryLoad = () => {
+    if (tries >= FAV_SRCS.length) return;
+    const idx = (start + tries) % FAV_SRCS.length;
+    tries++;
+    img.src = FAV_SRCS[idx](host);
+  };
+  img.onload = () => {
+    favCache[host] = (start + tries - 1) % FAV_SRCS.length;
+    try { localStorage.setItem("dgb_favcache", JSON.stringify(favCache)); } catch (e) { }
+    wrap.textContent = "";
+    wrap.appendChild(img);
+    wrap.classList.add("img-on");
+  };
+  img.onerror = tryLoad;
+  tryLoad();
+  return wrap;
+}
+const DEFAULT_SC = [
+  { name: "百度", url: "https://www.baidu.com", color: "#2563eb" },
+  { name: "哔哩哔哩", url: "https://www.bilibili.com", color: "#fb7299" },
+  { name: "抖音", url: "https://www.douyin.com", color: "#161823" },
+  { name: "知乎", url: "https://www.zhihu.com", color: "#0084ff" },
+  { name: "微博", url: "https://weibo.com", color: "#e6162d" },
+  { name: "GitHub", url: "https://github.com", color: "#24292f" },
+  { name: "淘宝", url: "https://www.taobao.com", color: "#ff5000" },
+  { name: "京东", url: "https://www.jd.com", color: "#e1251b" }
+];
+let shortcuts = [];
+try { shortcuts = JSON.parse(localStorage.getItem("dgb_shortcuts") || ""); } catch (e) { }
+if (!Array.isArray(shortcuts) || !shortcuts.length) shortcuts = JSON.parse(JSON.stringify(DEFAULT_SC));
+function saveSc() { try { localStorage.setItem("dgb_shortcuts", JSON.stringify(shortcuts)); } catch (e) { } }
+function renderSc() {
+  const box = $("#scs"); box.innerHTML = "";
+  shortcuts.forEach((s, i) => {
+    const el = document.createElement("div");
+    el.className = "sc";
+    el.innerHTML = '<span class="n">' + esc(s.name) + '</span><button class="x">×</button>';
+    const fav = favIcon(hostOf(s.url), s.name[0], s.color, "i");
+    el.insertBefore(fav, el.firstChild);
+    el.addEventListener("click", e => {
+      if (e.target.classList.contains("x")) { e.stopPropagation(); shortcuts.splice(i, 1); saveSc(); renderSc(); return; }
+      window.dgb.send("nav:go", s.url, "url");
+    });
+    box.appendChild(el);
+  });
+  const add = document.createElement("div");
+  add.className = "sc add-sc";
+  add.innerHTML = '<span class="i">+</span><span class="n">添加</span>';
+  add.addEventListener("click", () => $("#dlg").classList.add("open"));
+  box.appendChild(add);
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.remove("show"), 2200); }
+function tick() {
+  const d = new Date();
+  $("#time").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+  $("#date").textContent = d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
+  const h = d.getHours();
+  $("#greet").textContent = h < 6 ? "夜深了，注意休息" : h < 12 ? "早上好" : h < 14 ? "中午好" : h < 18 ? "下午好" : "晚上好";
+}
+if (inc) $("#inc-badge").hidden = false;
+$("#engine").textContent = (K.ENGINES[K.getSettings().searchEngine] || K.ENGINES.bing).name;
+const go = () => { const v = $("#q").value.trim(); if (!v) return; const p = K.parseInput(v); window.dgb.send("nav:go", p.url, p.type); };
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+$("#go").addEventListener("click", go);
+document.querySelectorAll(".links [data-p]").forEach(b => b.addEventListener("click", () => window.dgb.send("page:open", b.dataset.p)));
+$("#add-sc").addEventListener("click", () => $("#dlg").classList.add("open"));
+$("#d-cancel").addEventListener("click", () => $("#dlg").classList.remove("open"));
+$("#d-ok").addEventListener("click", () => {
+  const n = $("#d-name").value.trim(), u = $("#d-url").value.trim();
+  if (!n || !u) { toast("名称和网址不能为空"); return; }
+  const p = K.parseInput(u);
+  shortcuts.push({ name: n, url: p.url, color: ["#2563eb", "#e11d48", "#16a34a", "#7c3aed", "#ea580c", "#0d9488"][shortcuts.length % 6] });
+  saveSc(); renderSc();
+  $("#dlg").classList.remove("open");
+  $("#d-name").value = ""; $("#d-url").value = "";
+  toast("已添加快捷方式");
+});
+renderSc();
+setInterval(tick, 1000);
+tick();
+</script>
+</body>
+</html>

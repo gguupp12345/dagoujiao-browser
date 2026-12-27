@@ -1,0 +1,18 @@
+{
+  "name": "dgj-store-server",
+  "version": "1.0.0",
+  "description": "大狗叫扩展商店 Node.js + MySQL 后端（兼容浏览器前端的 Supabase 风格 REST 与对象存储）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "initdb": "node db.js --init"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "multer": "^2.0.1",
+    "mysql2": "^3.11.0",
+    "nodemailer": "^6.9.14"
+  }
+}

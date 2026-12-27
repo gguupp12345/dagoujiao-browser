@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>已拦截</title>
+<style>
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#17181c;color:#e8eaee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.card{text-align:center;max-width:520px;padding:24px}
+.ic{width:64px;height:64px;border-radius:50%;background:#2a2d35;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#f59e0b;margin:0 auto 18px}
+.ic.bad{color:#ef4444}
+h1{font-size:20px;margin:0 0 10px}
+p{font-size:13.5px;color:#9aa3b2;line-height:1.7;margin:0 0 20px}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{border:1px solid #33363f;background:#202228;color:#e8eaee;border-radius:9px;padding:8px 16px;font-size:13.5px;cursor:pointer}
+button:hover{background:#2a2d35}
+button.p{background:#3b82f6;border-color:#3b82f6;color:#fff}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="ic">!</div>
+  <h1>请求已被隐私内核拦截</h1>
+  <p id="msg">该域名在跟踪器黑名单中，大狗叫内核已在网络层阻止此次请求。</p>
+  <div class="acts">
+    <button class="p" id="home">返回新标签页</button>
+    <button id="copy">复制网址</button>
+  </div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const host = q.get("host") || "";
+const reason = q.get("reason") || "tracker";
+const ic = document.querySelector(".ic");
+const h1 = document.querySelector("h1");
+if (reason === "malicious") {
+  ic.classList.add("bad");
+  ic.textContent = "✕";
+  h1.textContent = "已拦截恶意网站";
+  document.getElementById("msg").textContent = "检测到恶意/钓鱼域名：" + host + "。为保护你的账号与设备，大狗叫内核已硬性拦截，不开放继续访问。";
+} else if (reason === "ad") {
+  h1.textContent = "已拦截流氓广告";
+  document.getElementById("msg").textContent = "检测到广告/弹窗来源：" + host + "。大狗叫内核已在网络层阻止该广告请求。";
+} else {
+  document.getElementById("msg").textContent = "检测到跟踪域名：" + host + "。大狗叫内核已在网络层拦截该请求，你的浏览数据不会发送给它。";
+}
+document.getElementById("home").addEventListener("click", () => window.dgb.send("tab:home"));
+document.getElementById("copy").addEventListener("click", () => {
+  const ta = document.createElement("textarea");
+  ta.value = "https://" + host;
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (e) { }
+  ta.remove();
+  document.getElementById("msg").textContent = "已复制：" + host;
+});
+</script>
+</body>
+</html>

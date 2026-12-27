@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"><title>下载</title><style>
+html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+*{box-sizing:border-box}
+#dl-pop{display:flex;flex-direction:column;gap:8px;padding:0}
+.dl-item{background:rgba(24,26,32,.96);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;animation:dlIn .3s cubic-bezier(.2,.9,.3,1.08)}
+.dl-out{animation:dlOut .28s cubic-bezier(.5,0,.8,.5) forwards!important}
+@keyframes dlIn{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes dlOut{to{opacity:0;transform:translateX(40px)}}
+.dl-top{display:flex;align-items:center;gap:9px;min-width:0}
+.dl-ico{width:32px;height:32px;flex:none;border-radius:9px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:#dfe5f0}
+.dl-ico svg{width:18px;height:18px}
+.dl-name{font-size:13px;color:#eef2f9;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.dl-x{flex:none;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#8b94a6;font-size:15px;line-height:1;cursor:pointer}
+.dl-x:hover{background:rgba(255,255,255,.1);color:#fff}
+.dl-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.dl-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#4f7cff,#6ee7b7);transition:width .25s ease}
+.dl-st{font-size:12px;color:#9aa3b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-acts{display:flex;gap:8px;flex:none}
+.dl-btn{border:0;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;color:#cfd6e4;background:rgba(255,255,255,.09)}
+.dl-btn:hover{background:rgba(255,255,255,.16);color:#fff}
+.dl-btn.primary{background:rgba(79,124,255,.2);color:#8fb1ff}
+.dl-btn.primary:hover{background:rgba(79,124,255,.32)}
+</style></head><body>
+<div id="dl-pop"></div>
+<script>
+const pop = document.getElementById("dl-pop");
+const dlCards = new Map();
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function fmtBytes(b){b=Number(b)||0;if(b>=1073741824)return (b/1073741824).toFixed(1)+" GB";if(b>=1048576)return (b/1048576).toFixed(1)+" MB";if(b>=1024)return (b/1024).toFixed(1)+" KB";return b+" B"}
+function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>'}
+function cardHtml(item){
+  return '<div class="dl-ico">'+svg('M12 3v12m0 0l-4-4m4 4l4-4M5 21h14')+'</div><div class="dl-name">'+esc(item.name)+'</div><button class="dl-x" data-act="close">&#10005;</button>';
+}
+function dlCard(url,item){
+  let el=dlCards.get(url);
+  if(!el){
+    el=document.createElement("div");el.className="dl-item";
+    el.innerHTML='<div class="dl-top">'+cardHtml(item)+'</div><div class="dl-bar"><i></i></div><div class="dl-st">准备下载…</div><div class="dl-acts">'+'<button class="dl-btn" data-act="open" style="display:none">打开</button><button class="dl-btn" data-act="show" style="display:none">打开文件夹</button><button class="dl-btn" data-act="retry" style="display:none">重试</button>'+'</div>';
+    pop.appendChild(el);
+    el.querySelector('[data-act="close"]').addEventListener("click",()=>{el.classList.add("dl-out");setTimeout(()=>{el.remove();dlCards.delete(url);window.dgb.send("dl:dismiss");},280);});
+    el.querySelector('[data-act="open"]').addEventListener("click",()=>{if(el.dataset.path)window.dgb.send("dl:open",el.dataset.path);});
+    el.querySelector('[data-act="show"]').addEventListener("click",()=>{if(el.dataset.path)window.dgb.send("dl:show",el.dataset.path);});
+    el.querySelector('[data-act="retry"]').addEventListener("click",()=>{el.remove();dlCards.delete(url);window.dgb.send("dl:add",url);});
+    dlCards.set(url,el);
+  }
+  return el;
+}
+window.dgb.on("dl:event",({ev,item})=>{
+  if(ev==="add"){const el=dlCard(item.url,item);el.querySelector(".dl-bar i").style.width="0%";el.querySelector(".dl-st").textContent="正在下载…";}
+  else if(item.status==="downloading"){const el=dlCard(item.url,item);const pct=item.total>0?Math.min(100,Math.round(item.size/item.total*100)):0;el.querySelector(".dl-bar i").style.width=pct+"%";el.querySelector(".dl-st").textContent="正在下载 "+fmtBytes(item.size)+(item.total>0?" / "+fmtBytes(item.total)+"（"+pct+"%）":"");}
+  else if(item.status==="scanning"){const el=dlCard(item.url,item);el.querySelector(".dl-bar i").style.width="100%";el.querySelector(".dl-st").textContent="正在查毒…";}
+  else if(item.status==="done"){const el=dlCard(item.url,item);el.dataset.path=item.path||"";el.querySelector(".dl-bar i").style.width="100%";const st=el.querySelector(".dl-st");
+    if(item.safety==="danger"||item.safety==="infected"){st.textContent="危险："+(item.note||"检测到恶意内容");st.style.color="#ff6b6b";el.querySelector(".dl-ico").style.color="#ff6b6b";el.querySelector(".dl-bar i").style.background="linear-gradient(90deg,#ff6b6b,#ff8a5c)";}
+    else if(item.safety==="suspicious"){st.textContent="可疑："+(item.note||"含可疑特征");st.style.color="#ffb84d";el.querySelector(".dl-ico").style.color="#ffb84d";}
+    else{st.textContent="已下载"+(item.safety==="clean"?" · 已通过查毒":"");st.style.color="#9aa3b2";}
+    el.querySelector('[data-act="open"]').style.display="block";el.querySelector('[data-act="show"]').style.display="block";}
+  else if(item.status==="fail"){const el=dlCard(item.url,item);el.querySelector(".dl-st").textContent="下载失败";el.querySelector(".dl-st").style.color="#ff6b6b";el.querySelector('[data-act="retry"]').style.display="block";}
+  window.dgb.send("dl:dismiss");
+});
+</script>
+</body></html>
