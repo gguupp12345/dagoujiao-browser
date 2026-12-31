@@ -576,7 +576,7 @@ function updateEngineLabels() {
   const cl = $("#cur-engine-label");
   if (cl) cl.textContent = eng.name;
   $$("#engine-grid .engine-item").forEach(el => el.classList.toggle("sel", el.dataset.key === K.getSettings().searchEngine));
-  $("#about-ver").textContent = "版本 1.2.0 · " + K.KERNEL_NAME + " " + K.VERSION;
+  $("#about-ver").textContent = "版本 " + K.VERSION + " · " + K.KERNEL_NAME;
 }
 
 function renderTabs() {

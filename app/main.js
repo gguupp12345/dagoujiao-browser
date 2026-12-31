@@ -295,6 +295,7 @@ function createTab(incognito, url) {
     const id = ++uid;
     const ses = incognito ? electron_1.session.fromPartition("dgb-inc-" + id) : electron_1.session.defaultSession;
     applyPolicy(ses);
+    bindProto(ses);
     const view = new electron_1.WebContentsView({
         webPreferences: {
             session: ses,
@@ -2345,6 +2346,35 @@ function createWindow() {
         }, 3500);
     }
 }
+function appProtoHandler(req) {
+    const u = new URL(req.url);
+    let p = u.pathname === "/" ? "/shell.html" : u.pathname;
+    p = path.basename(p);
+    if (p === "kernel.js" && !kernelReady)
+        loadTrackers();
+    return electron_1.net.fetch((0, url_1.pathToFileURL)(path.join(__dirname, "renderer", p)).toString());
+}
+const protoSessions = new Set();
+function bindProto(ses) {
+    if (!ses || protoSessions.has(ses))
+        return;
+    protoSessions.add(ses);
+    try {
+        ses.protocol.handle(PROTO, appProtoHandler);
+    }
+    catch (e) { }
+}
+const errLogPath = () => path.join(electron_1.app.getPath("userData"), "errors.log");
+function logErr(tag, e) {
+    try {
+        const line = "[" + new Date().toISOString() + "] " + tag + " " + String((e && e.stack) || e) + "\n";
+        fs.appendFileSync(errLogPath(), line);
+    }
+    catch (err) { }
+    console.error(tag, e);
+}
+process.on("uncaughtException", (e) => { logErr("uncaughtException", e); });
+process.on("unhandledRejection", (e) => { logErr("unhandledRejection", e); });
 electron_1.protocol.registerSchemesAsPrivileged([
     { scheme: PROTO, privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: false } },
 ]);
@@ -2355,14 +2385,7 @@ electron_1.app.whenReady().then(() => {
     loadTrCfg();
     applyProxy();
     setupPageDownloads();
-    electron_1.protocol.handle(PROTO, (req) => {
-        const u = new URL(req.url);
-        let p = u.pathname === "/" ? "/shell.html" : u.pathname;
-        p = path.basename(p);
-        if (p === "kernel.js" && !kernelReady)
-            loadTrackers();
-        return electron_1.net.fetch((0, url_1.pathToFileURL)(path.join(__dirname, "renderer", p)).toString());
-    });
+    electron_1.protocol.handle(PROTO, appProtoHandler);
     electron_1.Menu.setApplicationMenu(null);
     createWindow();
     initIpc();

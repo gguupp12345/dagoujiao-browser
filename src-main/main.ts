@@ -238,6 +238,7 @@ function createTab(incognito: boolean, url?: string): TabInfo {
   const id = ++uid;
   const ses = incognito ? session.fromPartition("dgb-inc-" + id) : session.defaultSession;
   applyPolicy(ses);
+  bindProto(ses);
   const view = new WebContentsView({
     webPreferences: {
       session: ses,
@@ -1869,6 +1870,32 @@ function createWindow(): void {
   }
 }
 
+function appProtoHandler(req: any): any {
+  const u = new URL(req.url);
+  let p = u.pathname === "/" ? "/shell.html" : u.pathname;
+  p = path.basename(p);
+  if (p === "kernel.js" && !kernelReady) loadTrackers();
+  return net.fetch(pathToFileURL(path.join(__dirname, "renderer", p)).toString());
+}
+
+const protoSessions = new Set<any>();
+function bindProto(ses: any): void {
+  if (!ses || protoSessions.has(ses)) return;
+  protoSessions.add(ses);
+  try { ses.protocol.handle(PROTO, appProtoHandler); } catch (e) { /* 已注册 */ }
+}
+
+const errLogPath = () => path.join(app.getPath("userData"), "errors.log");
+function logErr(tag: string, e: any): void {
+  try {
+    const line = "[" + new Date().toISOString() + "] " + tag + " " + String((e && e.stack) || e) + "\n";
+    fs.appendFileSync(errLogPath(), line);
+  } catch (err) { /* ignore */ }
+  console.error(tag, e);
+}
+process.on("uncaughtException", (e) => { logErr("uncaughtException", e); });
+process.on("unhandledRejection", (e) => { logErr("unhandledRejection", e); });
+
 protocol.registerSchemesAsPrivileged([
   { scheme: PROTO, privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: false } },
 ]);
@@ -1880,13 +1907,7 @@ app.whenReady().then(() => {
   loadTrCfg();
   applyProxy();
   setupPageDownloads();
-  protocol.handle(PROTO, (req) => {
-    const u = new URL(req.url);
-    let p = u.pathname === "/" ? "/shell.html" : u.pathname;
-    p = path.basename(p);
-    if (p === "kernel.js" && !kernelReady) loadTrackers();
-    return net.fetch(pathToFileURL(path.join(__dirname, "renderer", p)).toString());
-  });
+  protocol.handle(PROTO, appProtoHandler);
   Menu.setApplicationMenu(null);
   createWindow();
   initIpc();
